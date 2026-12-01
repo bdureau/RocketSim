@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RockSimDocument>
+  <FileVersion>4</FileVersion>
+  <DesignInformation>
+    <RocketDesign>
+      <Name>Exemple RockSim Ø41 ailerons réduits</Name>
+      <StageCount>1</StageCount>
+      <Stage3Parts>
+        <NoseCone>
+          <Name>Ogive</Name>
+          <KnownMass>22.0</KnownMass>
+          <Density>1.05</Density>
+          <Material>Polystyrene PS</Material>
+          <Len>120.0</Len>
+          <BaseDia>41.6</BaseDia>
+          <ShapeCode>1</ShapeCode>
+          <ShapeParameter>1.0</ShapeParameter>
+          <WallThickness>1.2</WallThickness>
+          <ShoulderLen>25.0</ShoulderLen>
+          <ShoulderOD>40.5</ShoulderOD>
+          <MassOverride>1</MassOverride>
+          <AttachedParts>
+            <MassObject>
+              <Name>Lest</Name>
+              <KnownMass>90.0</KnownMass>
+              <Xb>70.0</Xb>
+              <LocationMode>0</LocationMode>
+              <Len>15.0</Len>
+              <Dia>25.0</Dia>
+            </MassObject>
+          </AttachedParts>
+        </NoseCone>
+        <BodyTube>
+          <Name>Tube BT-60</Name>
+          <Density>0.8</Density>
+          <Material>Paper</Material>
+          <Len>450.0</Len>
+          <OD>41.6</OD>
+          <ID>40.5</ID>
+          <IsMotorMount>0</IsMotorMount>
+          <AttachedParts>
+            <MassObject>
+              <Name>Avionique + TVC</Name>
+              <KnownMass>140.0</KnownMass>
+              <Xb>60.0</Xb>
+              <LocationMode>0</LocationMode>
+              <Len>80.0</Len>
+              <Dia>30.0</Dia>
+            </MassObject>
+            <Parachute>
+              <Name>Parachute</Name>
+              <KnownMass>35.0</KnownMass>
+              <Xb>160.0</Xb>
+              <LocationMode>0</LocationMode>
+              <Len>50.0</Len>
+              <Dia>30.0</Dia>
+            </Parachute>
+            <BodyTube>
+              <Name>Porte-moteur 29 mm</Name>
+              <Density>0.8</Density>
+              <Len>110.0</Len>
+              <OD>30.4</OD>
+              <ID>29.2</ID>
+              <Xb>340.0</Xb>
+              <LocationMode>0</LocationMode>
+              <IsMotorMount>1</IsMotorMount>
+              <EngineOverhang>5.0</EngineOverhang>
+            </BodyTube>
+            <Ring>
+              <Name>Bague de centrage</Name>
+              <Density>0.68</Density>
+              <OD>40.5</OD>
+              <ID>30.4</ID>
+              <Len>3.0</Len>
+              <Xb>345.0</Xb>
+              <LocationMode>0</LocationMode>
+              <UsageCode>0</UsageCode>
+            </Ring>
+            <FinSet>
+              <Name>Ailerons réduits</Name>
+              <Density>0.68</Density>
+              <FinCount>3</FinCount>
+              <RootChord>50.0</RootChord>
+              <TipChord>25.0</TipChord>
+              <SemiSpan>25.0</SemiSpan>
+              <SweepDistance>25.0</SweepDistance>
+              <Thickness>2.0</Thickness>
+              <Xb>395.0</Xb>
+              <LocationMode>0</LocationMode>
+              <ShapeCode>0</ShapeCode>
+            </FinSet>
+          </AttachedParts>
+        </BodyTube>
+      </Stage3Parts>
+    </RocketDesign>
+  </DesignInformation>
+</RockSimDocument>
