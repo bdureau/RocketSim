@@ -14,8 +14,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Utilitaires DOM (javax.xml, présent dans le JDK et sur Android) :
- * pas de dépendance JAXB/Jackson nécessaire, parsing sécurisé (XXE désactivé).
+ * DOM utilities (javax.xml, available in the JDK and on Android):
+ * no JAXB/Jackson dependency needed, secure parsing (XXE disabled).
  */
 public final class XmlUtil {
     private XmlUtil() { }
@@ -30,7 +30,7 @@ public final class XmlUtil {
                 f.setFeature("http://xml.org/sax/features/external-general-entities", false);
                 f.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
             } catch (Exception ignored) {
-                // Certaines implémentations (Android) ne supportent pas toutes les options
+                // Some implementations (Android) do not support every option
             }
             f.setExpandEntityReferences(false);
             DocumentBuilder b = f.newDocumentBuilder();
@@ -42,7 +42,7 @@ public final class XmlUtil {
         }
     }
 
-    /** Enfants directs (éléments) d'un élément. */
+    /** Direct children (elements) of an element. */
     public static List<Element> children(Element e) {
         List<Element> out = new ArrayList<>();
         if (e == null) return out;
@@ -54,7 +54,7 @@ public final class XmlUtil {
         return out;
     }
 
-    /** Premier enfant direct portant ce nom (insensible à la casse). */
+    /** First direct child with this name (case-insensitive). */
     public static Element child(Element e, String name) {
         if (e == null) return null;
         for (Element c : children(e)) if (c.getTagName().equalsIgnoreCase(name)) return c;
@@ -69,8 +69,8 @@ public final class XmlUtil {
     }
 
     /**
-     * Lecture numérique tolérante : accepte "0.025", "auto", "auto 0.025".
-     * Renvoie {@code def} pour "auto" seul.
+     * Lenient number reading: accepts "0.025", "auto", "auto 0.025".
+     * Returns {@code def} for a bare "auto".
      */
     public static double num(Element e, String name, double def) {
         String t = text(e, name, null);

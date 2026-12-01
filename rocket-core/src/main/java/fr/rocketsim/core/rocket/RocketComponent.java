@@ -5,22 +5,21 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Composant de l'arbre fusée. Toutes les positions axiales sont absolues,
- * mesurées depuis la pointe de l'ogive, positives vers l'arrière (convention
- * OpenRocket). Unités SI.
+ * Component of the rocket tree. All axial positions are absolute, measured
+ * from the nose tip, positive aftwards (OpenRocket convention). SI units.
  */
 public abstract class RocketComponent {
     protected String name;
-    /** Position absolue du bord avant du composant (m). */
+    /** Absolute position of the front edge of the component (m). */
     protected double xTop;
     protected double length;
-    /** Densité du matériau (kg/m³ volumique, kg/m² surfacique ou kg/m linéique selon le composant). */
+    /** Material density (kg/m³ bulk, kg/m² surface or kg/m line, depending on the component). */
     protected double density = 680;
     protected String materialName = "";
 
-    // Surcharges issues d'OpenRocket / RockSim
+    // Overrides coming from OpenRocket / RockSim
     protected Double massOverride;
-    protected Double cgOverride;           // relatif à xTop
+    protected Double cgOverride;           // relative to xTop
     protected boolean overrideSubcomponents;
 
     protected RocketComponent parent;
@@ -30,21 +29,21 @@ public abstract class RocketComponent {
         this.name = name;
     }
 
-    // ---------------------------------------------------------------- propriétés massiques locales
+    // ---------------------------------------------------------------- local mass properties
 
-    /** Masse calculée à partir de la géométrie et du matériau (kg). */
+    /** Mass computed from geometry and material (kg). */
     protected abstract double computeMass();
 
-    /** CG calculé, relatif à xTop (m). */
+    /** Computed CG, relative to xTop (m). */
     protected abstract double computeCgLocal();
 
-    /** Moment d'inertie de roulis autour de l'axe longitudinal (kg.m²) pour la masse calculée. */
+    /** Roll moment of inertia about the longitudinal axis (kg.m²) for the computed mass. */
     protected abstract double computeIxx();
 
-    /** Moment d'inertie transversal autour du CG propre (kg.m²) pour la masse calculée. */
+    /** Transverse moment of inertia about the own CG (kg.m²) for the computed mass. */
     protected abstract double computeIyyLocal();
 
-    /** true si le composant est exposé à l'écoulement (aérodynamique). */
+    /** true if the component is exposed to the airflow (aerodynamics). */
     public boolean isExternal() { return false; }
 
     public double getMass() {
@@ -62,13 +61,13 @@ public abstract class RocketComponent {
         return false;
     }
 
-    /** Position absolue du CG propre. */
+    /** Absolute position of the own CG. */
     public double getCgX() {
         if (cgOverride != null) return xTop + cgOverride;
         return xTop + computeCgLocal();
     }
 
-    /** Facteur d'échelle d'inertie si la masse est surchargée. */
+    /** Inertia scale factor when the mass is overridden. */
     private double inertiaScale() {
         double mc = computeMass();
         double m = getMass();
@@ -79,7 +78,7 @@ public abstract class RocketComponent {
     public double getIxx() {
         double s = inertiaScale();
         if (s == 0 && getMass() > 0) {
-            // Masse surchargée sur un composant sans géométrie : cylindre plein équivalent
+            // Mass overridden on a component without geometry: equivalent solid cylinder
             double r = getEquivalentRadius();
             return 0.5 * getMass() * r * r;
         }
@@ -95,7 +94,7 @@ public abstract class RocketComponent {
         return computeIyyLocal() * s;
     }
 
-    /** Rayon utilisé pour les approximations d'inertie (par défaut celui du parent). */
+    /** Radius used for the inertia approximations (by default the parent radius). */
     protected double getEquivalentRadius() {
         RocketComponent p = parent;
         while (p != null) {
@@ -115,7 +114,7 @@ public abstract class RocketComponent {
     public List<RocketComponent> getChildren() { return Collections.unmodifiableList(children); }
     public RocketComponent getParent() { return parent; }
 
-    /** Parcours en profondeur (ce composant inclus). */
+    /** Depth-first traversal (this component included). */
     public void collect(List<RocketComponent> out) {
         out.add(this);
         for (RocketComponent c : children) c.collect(out);

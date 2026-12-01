@@ -48,7 +48,7 @@ class ParsersAndModelsTest {
         assertEquals(0.040, mo.propellantRemaining(0), 1e-9);
         assertEquals(0.0, mo.propellantRemaining(2.1), 1e-9);
         assertTrue(mo.getPropellantMass() > mo.propellantRemaining(1.0));
-        // Aller-retour RASP
+        // RASP round trip
         Motor again = EngParser.parse(new ByteArrayInputStream(EngParser.toEng(mo).getBytes(StandardCharsets.UTF_8)), "x").get(0);
         assertEquals(mo.getTotalImpulse(), again.getTotalImpulse(), 1e-3);
     }
@@ -94,7 +94,7 @@ class ParsersAndModelsTest {
         assertEquals(3, f.getCount());
         assertEquals(0.05, f.getRootChord(), 1e-9);
         AeroModel aero = new AeroModel(r, null);
-        // Barrowman classique : CNα(ailerons) ≈ 2,80 ; ogive = 2
+        // Classic Barrowman: CNα(fins) ≈ 2.80; nose cone = 2
         double cna = aero.coefficients(0, 0).cnAlpha();
         assertEquals(2.0 + 2.80, cna, 0.05);
         double cp = aero.coefficients(0, 0).xcpAlpha0();

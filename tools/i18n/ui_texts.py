@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# Textes de l'interface JavaFX (rocket-desktop). Ordre : en, fr, es, de, it.
+# Texts of the JavaFX interface (rocket-desktop). Order: en, fr, es, de, it.
 T = {
 'ui.app.title': ('RocketSim 6-DOF — TVC & active fins', 'RocketSim 6-DOF — TVC & gouvernes actives', 'RocketSim 6-DOF — TVC y timones activos', 'RocketSim 6-DOF — TVC & aktive Ruder', 'RocketSim 6-DOF — TVC e timoni attivi'),
 'ui.language': ('Language', 'Langue', 'Idioma', 'Sprache', 'Lingua'),
@@ -10,7 +10,7 @@ T = {
 'ui.sec.actuators': ('3 · Actuators', '3 · Actionneurs', '3 · Actuadores', '3 · Aktuatoren', '3 · Attuatori'),
 'ui.sec.env': ('Environment & simulation', 'Environnement & simulation', 'Entorno y simulación', 'Umgebung & Simulation', 'Ambiente e simulazione'),
 'ui.sec.tuner': ('4 · Auto-tuner & stability criteria', '4 · Auto-tuner & critères de stabilité', '4 · Auto-ajuste y criterios de estabilidad', '4 · Auto-Tuner & Stabilitätskriterien', '4 · Auto-tuner e criteri di stabilità'),
-# ---------------------------------------------------------------- fusée / moteur
+# ---------------------------------------------------------------- rocket / motor
 'ui.cfg.importRocket': ('Import .ork / .rkt…', 'Importer .ork / .rkt…', 'Importar .ork / .rkt…', '.ork / .rkt importieren…', 'Importa .ork / .rkt…'),
 'ui.cfg.rocketFileTitle': ('OpenRocket or RockSim file', 'Fichier OpenRocket ou RockSim', 'Archivo OpenRocket o RockSim', 'OpenRocket- oder RockSim-Datei', 'File OpenRocket o RockSim'),
 'ui.cfg.demo': ('Demo', 'Démo', 'Demo', 'Demo', 'Demo'),
@@ -103,7 +103,7 @@ T = {
   'Fase: %s%n%nPosición (m)%n  E %8.1f%n  N %8.1f%n  z %8.1f%n%nVelocidad (m/s)%n  |V| aire %6.1f%n  v_z %8.1f%n%nMach %.3f%nq = %.0f Pa%nα = %.2f°%n%nActitud (°)%n  Cabeceo %7.2f%n  Guiñada %7.2f%n  Alabeo  %7.1f%n  Inclin. %7.2f%n%nω cuerpo (°/s)%n  p %7.1f%n  q %7.1f%n  r %7.1f%n%nTVC orden %+.2f° / %+.2f°%nTVC real %+.2f° / %+.2f°%nTimones %+.1f %+.1f %+.1f %+.1f%n%nEmpuje %.2f N%nMasa %.1f g%nCG %.1f mm  CP %.1f mm%nMargen %.2f cal%nCd %.3f%n%nGanancias Kp %.4f%n           Ki %.4f%n           Kd %.4f',
   'Phase: %s%n%nPosition (m)%n  O %8.1f%n  N %8.1f%n  z %8.1f%n%nGeschwindigkeit (m/s)%n  |V| Luft %6.1f%n  v_z %8.1f%n%nMach %.3f%nq = %.0f Pa%nα = %.2f°%n%nLage (°)%n  Nicken  %7.2f%n  Gieren  %7.2f%n  Rollen  %7.1f%n  Neigung %7.2f%n%nDrehraten (°/s)%n  p %7.1f%n  q %7.1f%n  r %7.1f%n%nTVC Soll %+.2f° / %+.2f°%nTVC Ist %+.2f° / %+.2f°%nRuder %+.1f %+.1f %+.1f %+.1f%n%nSchub %.2f N%nMasse %.1f g%nSP %.1f mm  DP %.1f mm%nReserve %.2f Kal%nCd %.3f%n%nVerstärkung Kp %.4f%n            Ki %.4f%n            Kd %.4f',
   'Fase: %s%n%nPosizione (m)%n  E %8.1f%n  N %8.1f%n  z %8.1f%n%nVelocità (m/s)%n  |V| aria %6.1f%n  v_z %8.1f%n%nMach %.3f%nq = %.0f Pa%nα = %.2f°%n%nAssetto (°)%n  Beccheggio %7.2f%n  Imbardata  %7.2f%n  Rollio     %7.1f%n  Inclinaz.  %7.2f%n%nω corpo (°/s)%n  p %7.1f%n  q %7.1f%n  r %7.1f%n%nTVC comando %+.2f° / %+.2f°%nTVC reale %+.2f° / %+.2f°%nTimoni %+.1f %+.1f %+.1f %+.1f%n%nSpinta %.2f N%nMassa %.1f g%nCG %.1f mm  CP %.1f mm%nMargine %.2f cal%nCd %.3f%n%nGuadagni Kp %.4f%n          Ki %.4f%n          Kd %.4f'),
-# ---------------------------------------------------------------- télémétrie
+# ---------------------------------------------------------------- telemetry
 'ui.tel.altitude': ('Altitude z(t)', 'Altitude z(t)', 'Altitud z(t)', 'Höhe z(t)', 'Altitudine z(t)'),
 'ui.tel.vz': ('Vertical speed v_z(t)', 'Vitesse verticale v_z(t)', 'Velocidad vertical v_z(t)', 'Vertikalgeschwindigkeit v_z(t)', 'Velocità verticale v_z(t)'),
 'ui.tel.mach': ('Mach and dynamic pressure (kPa)', 'Mach et pression dynamique (kPa)', 'Mach y presión dinámica (kPa)', 'Mach und Staudruck (kPa)', 'Mach e pressione dinamica (kPa)'),

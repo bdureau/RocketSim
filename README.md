@@ -1,173 +1,189 @@
-# RocketSim 6-DOF — Simulateur de vol à contrôle actif (TVC & gouvernes)
+# RocketSim 6-DOF — Active control flight simulator (TVC & control fins)
 
-Application Java desktop (Windows / macOS / Linux) qui importe une fusée OpenRocket (`.ork`) ou RockSim (`.rkt`), lui associe un moteur Long Burn (ThrustCurve `.eng` / `.rse`), **calcule automatiquement les gains PID séquencés** (LQR ou placement de pôles) pour un cardan moteur et/ou des gouvernes mobiles, puis **simule le vol complet en 6 degrés de liberté** et détermine **l'instant et l'altitude de perte de stabilité**.
+Desktop Java application (Windows / macOS / Linux) that imports an OpenRocket (`.ork`) or RockSim (`.rkt`) rocket, pairs it with a long-burn motor (ThrustCurve `.eng` / `.rse`), **automatically computes scheduled PID gains** (LQR or pole placement) for a gimballed motor and/or movable control fins, then **simulates the complete flight with 6 degrees of freedom** and determines **the time and altitude at which stability is lost**.
 
-![Vol 3D](docs/capture_vol3d.png)
+![3D flight](docs/capture_vol3d.png)
 
 ---
 
-## 1. Démarrage rapide
+## 1. Quick start
 
-### Avec Maven (recommandé)
+### With Maven (recommended)
 ```bash
 mvn package                               # compile + tests + jars
-mvn -pl rocket-desktop javafx:run         # interface JavaFX
-java -jar rocket-core/target/rocket-core-1.0.0.jar --help   # ligne de commande
+mvn -pl rocket-desktop javafx:run         # JavaFX interface
+java -jar rocket-core/target/rocket-core-1.0.0.jar --help   # command line
 ```
-Le jar `rocket-desktop/target/rocketsim-desktop.jar` est autonome (JavaFX inclus pour la plateforme du build).
+The jar `rocket-desktop/target/rocketsim-desktop.jar` is standalone (JavaFX included for the build platform).
 
-### Sans Maven
+### Without Maven
 ```bash
-JAVAFX_LIB=/chemin/javafx-sdk-21/lib ./build.sh
+JAVAFX_LIB=/path/javafx-sdk-21/lib ./build.sh
 build/run-desktop.sh
 ```
 
-### Exécutable Windows (.exe)
+### Windows executable (.exe)
 ```bat
-build-exe.bat              :: -> dist\RocketSim\RocketSim.exe (dossier portable, Java embarqué)
-build-exe.bat installer    :: -> dist\RocketSim-1.0.0.exe (installeur, nécessite WiX Toolset)
+build-exe.bat              :: -> dist\RocketSim\RocketSim.exe (portable folder, embedded Java)
+build-exe.bat installer    :: -> dist\RocketSim-1.0.0.exe (installer, requires WiX Toolset)
+build-exe.bat skiptests    :: same as the first one, without running the Maven tests
 ```
-Prérequis : JDK 17+ (ex. Temurin 21) et, au choix, `set JAVAFX_JMODS=C:\javafx-jmods-21.0.5` (JavaFX Windows jmods, gluonhq.com) **ou** Maven dans le PATH. Un second lanceur `RocketSim-CLI.exe` donne accès à la ligne de commande (`chcp 65001` pour les accents dans la console).
+Prerequisites: JDK 17+ (e.g. Temurin 21) and either `set JAVAFX_JMODS=C:\javafx-jmods-21.0.5` (JavaFX Windows jmods from gluonhq.com, path without spaces) **or** Maven in the PATH. A second launcher, `RocketSim-CLI.exe`, gives access to the command line (`chcp 65001` for accented characters in the console). The resulting folder is portable: the end user installs nothing.
 
-### Ligne de commande (étape 1 de la feuille de route + pipeline complet)
+> Using JavaFX 22+ jmods requires a JDK at least as recent as JavaFX (e.g. JavaFX 27 → JDK 27) and raising `--release` in the batch file accordingly.
+
+### Command line (milestone 1 of the roadmap + complete pipeline)
 ```bash
 java -jar rocket-core.jar --rocket examples/exemple_tvc_sans_ailerons.ork --motor F10 \
-     --mode TVC --wind 2 --export-h gains_tvc.h --export-json gains.json --csv vol.csv
+     --mode TVC --wind 2 --export-h gains_tvc.h --export-json gains.json --csv flight.csv
 ```
-Options : `--mode TVC|FINS|HYBRID|NONE`, `--tvc-max`, `--slew`, `--latency`, `--pivot`, `--fin-x/--fin-root/--fin-tip/--fin-span/--fin-max`, `--wind`, `--turbulence`, `--rail`, `--rail-angle`, `--rate`, `--tuner LQR|POLE`, `--by-velocity`, `--mass kg@x`, `--list-motors`.
+Options: `--mode TVC|FINS|HYBRID|NONE`, `--tvc-max`, `--slew`, `--latency`, `--pivot`, `--fin-x/--fin-root/--fin-tip/--fin-span/--fin-max`, `--wind`, `--turbulence`, `--rail`, `--rail-angle`, `--rate`, `--tuner LQR|POLE`, `--by-velocity`, `--mass kg@x`, `--list-motors`, `--lang en|fr|es|de|it`.
 
-Résultat typique (fusée de démo Ø54 sans ailerons, F10, vent 2 m/s) :
+Typical result (finless Ø54 demo rocket, F10, 2 m/s wind):
 ```
-Marge statique : -3,89 → -3,52 calibres  (INSTABLE : CP devant le CG)
-Fenêtre de contrôle garanti : 0,00 s → 7,10 s
-Apogée              : 359,3 m à t = 11,48 s
-PERTE DE STABILITÉ  : t_instable = 7,970 s, z_instable = 287,3 m (incidence 20,0° > 20°, 0,57 s après l'extinction)
+Static margin: -3.92 → -3.55 calibres  (UNSTABLE: CP ahead of CG)
+Guaranteed control window: 0.00 s → 7.10 s
+Apogee              : 351.3 m at t = 11.40 s
+LOSS OF STABILITY   : t_unstable = 7.981 s, z_unstable = 283.3 m (angle of attack 20.1° > 20°, 0.58 s after burnout)
 ```
-La fusée tient la verticale à ±1,2° pendant toute la combustion, puis diverge 0,57 s après l'extinction. C'est le scénario décrit par le cahier des charges.
+The rocket holds vertical within about ±1.2° during the whole burn, then diverges about 0.6 s after burnout: exactly the scenario described in the specification.
 
 ---
 
-## Langues de l'interface
+## 2. Interface languages
 
-L'application et la ligne de commande sont disponibles en **anglais, français, espagnol, allemand et italien**.
-* Au premier lancement, la langue est **celle du PC** (anglais si elle n'est pas prise en charge).
-* Le sélecteur **Langue** en haut du panneau de configuration change la langue à chaud : les réglages sont conservés et les résultats sont recalculés dans la nouvelle langue. Le choix est mémorisé (`java.util.prefs`).
-* Ligne de commande : `--lang en|fr|es|de|it`. Lancement forcé de l'interface : `-Drocketsim.lang=de`.
-* Les textes sont dans `rocket-core/src/main/resources/fr/rocketsim/core/i18n/messages_xx.properties`, **générés** à partir des tables `tools/i18n/core_texts.py` et `tools/i18n/ui_texts.py` par `python3 tools/i18n/generate_bundles.py`. Ce script vérifie aussi que chaque clé utilisée dans le code existe et que les marqueurs `%s`/`%.2f` sont identiques dans les 5 langues. Pour ajouter une langue, ajoutez une colonne aux tables puis la locale dans `I18n.SUPPORTED`.
-* Le module `rocket-core` reste en Java pur : `ResourceBundle` standard, compatible Android.
-* Les fichiers exportés (.h, .json, .csv) gardent un format neutre (point décimal, commentaires du .h en anglais).
+The application and the command line are available in **English, French, Spanish, German and Italian**.
+* On first start, the language is **the language of the computer** (English if it is not supported).
+* The **Language** selector at the top of the configuration panel switches language on the fly: settings are kept and results are recomputed in the new language. The choice is remembered (`java.util.prefs`).
+* Command line: `--lang en|fr|es|de|it`. Forcing the interface language at launch: `-Drocketsim.lang=de`.
+* Texts live in `rocket-core/src/main/resources/fr/rocketsim/core/i18n/messages_xx.properties`. They are **generated** from the tables `tools/i18n/core_texts.py` and `tools/i18n/ui_texts.py` by `python3 tools/i18n/generate_bundles.py`. The script also checks that every key used in the code exists and that the `%s` / `%.2f` markers are identical in all 5 languages. To add a language, add a column to the tables, then the locale to `I18n.SUPPORTED`.
+* The `rocket-core` module stays pure Java: standard `ResourceBundle`, Android compatible.
+* Exported files (.h, .json, .csv) keep a neutral format (decimal point, English comments in the .h).
+
+## 3. User manuals
+
+`docs/manual/` contains the user manual, with screenshots, in the 5 languages, as Word (`.docx`) and PDF:
+`RocketSim_User_Manual_EN`, `RocketSim_Manuel_Utilisateur_FR`, `RocketSim_Manual_de_Usuario_ES`, `RocketSim_Benutzerhandbuch_DE`, `RocketSim_Manuale_Utente_IT`.
+
+They are generated by `tools/manual/build.js` (docx-js). English and French texts are written in the script; Spanish, German and Italian come from `manual_xx.json` (key = English text). Interface labels are taken directly from the application bundles, so the manual always matches the screens. `tools/manual/check_tr.py` checks the translations (tokens and numbers).
 
 ---
 
-## 2. Architecture
+## 4. Architecture
 
 ```
 rocketsim/
-├── pom.xml                      POM parent multi-modules
-├── rocket-core/                 100 % Java pur — AUCUN import javafx.* / java.awt.*
+├── pom.xml                      Multi-module parent POM
+├── rocket-core/                 100 % pure Java — NO javafx.* / java.awt.* import
 │   └── fr/rocketsim/core/
 │       ├── math/      Vec3, Quaternion, Matrix (LU/Gauss-Jordan), Complex (Durand-Kerner)
 │       ├── io/        OrkParser (ZIP/GZIP/XML), RktParser, RocketLoader, XmlUtil (DOM), MiniJson
-│       ├── rocket/    Arbre de composants : NoseCone, BodyTube, Transition, FinSet, RingComponent, MassObject
-│       ├── motor/     Motor, EngParser (RASP), RseParser, MotorDatabase, ThrustCurveClient (API REST v1)
-│       ├── mass/      MassModel : m(t), CG(t), Ixx(t), Iyy(t), Izz(t)
-│       ├── aero/      AeroModel : Barrowman étendu (CNα(M), CP(α,M), Cd, amortissements)
-│       ├── env/       Atmosphere (ISA), WindModel (moyen + gradient + Dryden + rafale 1-cos)
-│       ├── actuator/  TvcConfig, ActiveFinConfig, ServoModel (latence + 1er ordre + slew + saturation)
-│       ├── control/   AutoTuner, LqrSolver (Riccati), LoopAnalysis (marges), GainSchedule, PidController
+│       ├── rocket/    Component tree: NoseCone, BodyTube, Transition, FinSet, RingComponent, MassObject
+│       ├── motor/     Motor, EngParser (RASP), RseParser, MotorDatabase, ThrustCurveClient (REST API v1)
+│       ├── mass/      MassModel: m(t), CG(t), Ixx(t), Iyy(t), Izz(t)
+│       ├── aero/      AeroModel: extended Barrowman (CNα(M), CP(α,M), Cd, damping)
+│       ├── env/       Atmosphere (ISA), WindModel (mean + gradient + Dryden + 1-cos gust)
+│       ├── actuator/  TvcConfig, ActiveFinConfig, ServoModel (latency + 1st order + slew + saturation)
+│       ├── control/   AutoTuner, LqrSolver (Riccati), LoopAnalysis (margins), GainSchedule, PidController
 │       ├── sim/       SixDofSimulator (RK4), FlightComputer, Vehicle, TelemetryFrame, TelemetryListener
-│       ├── export/    GainExporter : .h C/C++, .json, télémétrie .csv
+│       ├── export/    GainExporter: C/C++ .h, .json, telemetry .csv
+│       ├── i18n/      I18n (ResourceBundle, system language by default)
 │       ├── cli/       Main (console)
-│       └── RocketSimProject   Façade (CLI, desktop, futur Android)
+│       └── RocketSimProject   Facade (CLI, desktop, future Android)
 ├── rocket-desktop/              JavaFX (MVVM)
 │   └── fr/rocketsim/desktop/
-│       ├── viewmodel/MainViewModel   Propriétés observables, calculs en tâche de fond
+│       ├── viewmodel/MainViewModel   Observable properties, background computations
 │       └── view/      MainView, ConfigPanel, Rocket3DView, TelemetryDashboard, GainsView, MeshFactory
-├── examples/                    .ork, .rkt, gains exportés, télémétrie, firmware Arduino d'exemple
-└── docs/                        Captures d'écran
+├── tools/
+│   ├── i18n/                    Translation tables + bundle generator
+│   └── manual/                  User manual generator (docx-js)
+├── examples/                    .ork, .rkt, exported gains, telemetry, sample Arduino firmware
+├── docs/                        Screenshots and user manuals
+├── build.sh                     Build without Maven
+└── build-exe.bat                Windows executable / installer (jpackage)
 ```
 
-**Choix techniques par rapport au tableau du cahier des charges**
+**Technical choices compared with the specification table**
 
-| Prévu | Retenu | Raison |
+| Planned | Chosen | Reason |
 |---|---|---|
-| Java 17/21 | `release 17` (compatible 21) | Portabilité maximale. |
-| Maven ou Gradle | Maven multi-modules | `rocket-core` réutilisable tel quel par un module Android. |
-| JavaFX + JavaFX 3D / JMonkeyEngine | JavaFX 21 + JavaFX 3D | Une seule pile graphique, maillages générés depuis la géométrie importée. |
-| EJML | `fr.rocketsim.core.math.Matrix` (API proche de SimpleMatrix) | Les systèmes sont petits (2 à 6 états). Le cœur reste sans dépendance, ce qui simplifie Android. EJML reste facile à rebrancher. |
-| JAXB / Jackson XML | `javax.xml` DOM | Inclus dans le JDK **et** dans Android. JAXB a été retiré du JDK 11+ et n'existe pas sur Android. XXE désactivé. |
+| Java 17/21 | `release 17` (21 compatible) | Maximum portability. |
+| Maven or Gradle | Multi-module Maven | `rocket-core` reusable as is by an Android module. |
+| JavaFX + JavaFX 3D / JMonkeyEngine | JavaFX 21 + JavaFX 3D | A single graphics stack, meshes generated from the imported geometry. |
+| EJML | `fr.rocketsim.core.math.Matrix` (API close to SimpleMatrix) | The systems are small (2 to 6 states). The core stays dependency-free, which simplifies Android. EJML remains easy to plug back in. |
+| JAXB / Jackson XML | `javax.xml` DOM | Included in the JDK **and** in Android. JAXB was removed from JDK 11+ and does not exist on Android. XXE disabled. |
 
-**Patron MVVM / Observer** : `SixDofSimulator` émet des `TelemetryFrame` immuables vers des `TelemetryListener`. Le `MainViewModel` JavaFX les relaie sur le thread graphique. Une vue Jetpack Compose / OpenGL ES pourra consommer exactement les mêmes objets.
+**MVVM / Observer pattern**: `SixDofSimulator` emits immutable `TelemetryFrame` objects to `TelemetryListener`s. The JavaFX `MainViewModel` relays them to the UI thread. A Jetpack Compose / OpenGL ES view can consume exactly the same objects.
 
 ---
 
-## 3. Modèles physiques (correspondance avec le cahier des charges)
+## 5. Physical models (mapping to the specification)
 
-### Module 1 — Fusée
-* **Parseur .ork** : archive ZIP (ou XML / GZIP anciens), positions `<position type>` (OR ≤ 15) et `<axialoffset method>` (OR ≥ 22), rayons `auto`, matériaux volumiques / surfaciques / linéiques, surcharges de masse et de CG (y compris `overridesubcomponentsmass`). Composants : ogive, tube, transition, ailerons trapézoïdaux / elliptiques / libres (convertis en trapèze équivalent), tube interne et porte-moteur, bague, cloison, coupleur, butée, masse, parachute, banderole, sangle, tube et patins de guidage.
-* **Parseur .rkt** : unités RockSim (mm, g), étages `Stage3Parts → Stage1Parts`, `LocationMode` 0/1/2, `KnownMass` / `CalcMass`.
-* **Propriétés massiques** : intégration numérique des profils (coque mince ou pleine), théorème de Huygens. Le moteur est modélisé ainsi : enveloppe constante plus grain qui se vide selon l'impulsion consommée. Cela donne **m(t), CG(t), Ixx(t), Iyy(t) = Izz(t)**.
-* **Barrowman étendu** :
-  * Ogive et transitions (corps élancés) : `CNα = 2(A_ar − A_av)/A_ref`, `X_CP = (x_ar·A_ar − x_av·A_av − V)/(A_ar − A_av)`.
-  * Ailerons : pente de Diederich `2πAR(A_f/A_ref)/(2+√(4+(βAR/cosΓc)²))`, qui inclut Prandtl-Glauert. Interférence `1 + r/(s+r)`, CP de Barrowman, Ackeret (`4/β`) en supersonique. Validé contre le Barrowman classique : CNα = 2,80 pour l'exemple .rkt, voir les tests.
-  * Portance du corps à forte incidence (Galejs) : `CN = 1,1·(A_plan/A_ref)·sin²α`, d'où **CP(α, M)**.
-  * Traînée axiale : frottement (Schlichting turbulent ou rugosité, correction de compressibilité), pression d'ogive et de bords d'attaque, **culot réduit pendant la propulsion**, onde transsonique.
-  * Amortissements : aérodynamique `½ρV·A_ref·ΣCNα(x−x_CG)²`, écoulement transverse du corps, **jet damping** `ṁ(x_tuyère − x_CG)²`, roulis.
+### Module 1 — Rocket
+* **.ork parser**: ZIP archive (or old XML / GZIP), `<position type>` (OR ≤ 15) and `<axialoffset method>` (OR ≥ 22) positions, `auto` radii, bulk / surface / line materials, mass and CG overrides (including `overridesubcomponentsmass`). Components: nose cone, body tube, transition, trapezoidal / elliptical / free-form fins (converted into an equivalent trapezoid), inner tube and motor mount, centering ring, bulkhead, coupler, engine block, mass, parachute, streamer, shock cord, launch lug and rail buttons.
+* **.rkt parser**: RockSim units (mm, g), stages `Stage3Parts → Stage1Parts`, `LocationMode` 0/1/2, `KnownMass` / `CalcMass`.
+* **Mass properties**: numerical integration of the profiles (thin or solid shell), parallel axis theorem. The motor is modelled as a constant casing plus a grain that empties with the consumed impulse. This gives **m(t), CG(t), Ixx(t), Iyy(t) = Izz(t)**.
+* **Extended Barrowman**:
+  * Nose cone and transitions (slender bodies): `CNα = 2(A_aft − A_fore)/A_ref`, `X_CP = (x_aft·A_aft − x_fore·A_fore − V)/(A_aft − A_fore)`.
+  * Fins: Diederich slope `2πAR(A_f/A_ref)/(2+√(4+(βAR/cosΓc)²))`, which includes Prandtl-Glauert. Interference `1 + r/(s+r)`, Barrowman CP, Ackeret (`4/β`) in supersonic flow. Validated against classic Barrowman: CNα = 2.80 for the .rkt example, see the tests.
+  * Body lift at high angle of attack (Galejs): `CN = 1.1·(A_plan/A_ref)·sin²α`, hence **CP(α, M)**.
+  * Axial drag: skin friction (turbulent Schlichting or roughness, compressibility correction), nose and leading-edge pressure drag, **base drag reduced while thrusting**, transonic wave drag.
+  * Damping: aerodynamic `½ρV·A_ref·ΣCNα(x−x_CG)²`, body cross-flow, **jet damping** `ṁ(x_nozzle − x_CG)²`, roll.
 
-### Module 2 — Moteurs
-* `.eng` (multi-moteurs par fichier, export RASP), `.rse` (avec la courbe de masse si elle est fournie).
-* Interpolation linéaire de **F(t)** et de la **masse de propergol** à chaque pas.
-* Base embarquée Long Burn : AeroTech F10, G8ST, H13ST, I49N, Cesaroni Pro29/Pro38 LB. **Ce sont des courbes synthétiques approximatives** (impulsion, durée et masses d'ordre de grandeur correct), signalées « (approx.) » partout. Pour un vrai vol, importez le fichier officiel :
-* `ThrustCurveClient` : `POST /api/v1/search.json` puis `download.json` (format RASP, données Base64), conforme au schéma OpenAPI publié par thrustcurve.org. Le bouton « thrustcurve.org » de l'interface s'en sert.
+### Module 2 — Motors
+* `.eng` (several motors per file, RASP export), `.rse` (with the mass curve when provided).
+* Linear interpolation of **F(t)** and of the **propellant mass** at each step.
+* Built-in long-burn database: AeroTech F10, G8ST, H13ST, I49N, Cesaroni Pro29/Pro38 LB. **These are approximate synthetic curves** (impulse, burn time and masses of the right order of magnitude), flagged "(approx.)" everywhere. For a real flight, import the official file:
+* `ThrustCurveClient`: `POST /api/v1/search.json` then `download.json` (RASP format, Base64 data), following the OpenAPI schema published by thrustcurve.org. The "thrustcurve.org" button of the interface uses it.
 
-### Module 3 — Actionneurs
-* **TVC** : pivot (auto = haut du moteur), bras de levier `L_tvc(t) = x_pivot − x_CG(t)` recalculé en continu, δmax, slew rate, **latence (retard pur)**, constante de temps servo et désalignement mécanique. La poussée est vectorisée autour du pivot sur 2 axes.
-* **Gouvernes / canards** : 4 surfaces en croix, surface, profil (plaque, NACA, double dièdre), position avant ou arrière du CG (signe géré par l'allocation), efficacité ∝ q. Leur portance passive peut être incluse dans le CP.
-* **Hybride** : TVC et gouvernes reçoivent la même commande virtuelle pendant la combustion (b = b_tvc + b_fin), puis les gouvernes prennent seules le relais. Le roulis est confié aux gouvernes.
+### Module 3 — Actuators
+* **TVC**: pivot (auto = top of the motor), lever arm `L_tvc(t) = x_pivot − x_CG(t)` continuously recomputed, δmax, slew rate, **latency (pure delay)**, servo time constant and mechanical misalignment. Thrust is vectored about the pivot on 2 axes.
+* **Control fins / canards**: 4 surfaces in a cross layout, area, profile (flat plate, NACA, double wedge), position ahead of or behind the CG (sign handled by the allocation), effectiveness ∝ q. Their passive lift can be included in the CP.
+* **Hybrid**: TVC and fins receive the same virtual command during the burn (b = b_tvc + b_fin), then the fins take over alone. Roll is handled by the fins.
 
 ### Module 4 — Auto-tuner
-1. Trajectoire nominale verticale (RK4) pour obtenir v(t), q(t), Mach(t), F(t), I(t), CG(t).
-2. Linéarisation à chaque pas de séquencement : **θ̈ = a·θ + c·θ̇ + b·δ**, avec
-   `a = q·A·CNα·(x_CG − x_CP)/I_yy` (a > 0 : pendule inversé, CP devant le CG), `b_tvc = F·L_tvc/I_yy`, `b_fin = 2q·A·C_δ·L_fin/I_yy`.
-3. **LQR** sur l'état `[∫θ, θ, θ̇]` (règle de Bryson). L'équation de Riccati est résolue par la fonction signe matricielle. On en tire directement `K = [Ki, Kp, Kd]`, c'est-à-dire un PID équivalent. Le **placement de pôles** `(s²+2ζωs+ω²)(s+p)` est disponible en alternative.
-4. **Robustesse vis-à-vis de la latence** : la boucle est vérifiée avec le retard (Padé d'ordre 2 pour la stabilité, retard exact pour les marges) et le servo du 1er ordre. La pondération R est balayée sur 6 décades. Pour un système instable avec retard, il existe une bande de gains admissible : trop faibles, la fusée diverge ; trop forts, la latence la déstabilise. On retient le réglage qui atteint la marge de phase et la marge de gain visées.
-5. **Gain scheduling** par le temps ou par la vitesse (montée et descente distinguées). Marges de phase, de gain et de retard sont données pour chaque point.
-6. **Roulis** : en TVC seul, le roulis est mécaniquement incontrôlable. Le logiciel avertit, estime la dérive au burnout et propose micro-ailerons, propulseurs de roulis ou mode hybride. Avec des gouvernes, un LQR sur `[φ, φ̇]` est calculé et le mixage tangage/lacet/roulis appliqué.
+1. Nominal vertical trajectory (RK4) to obtain v(t), q(t), Mach(t), F(t), I(t), CG(t).
+2. Linearisation at each scheduling step: **θ̈ = a·θ + c·θ̇ + b·δ**, with
+   `a = q·A·CNα·(x_CG − x_CP)/I_yy` (a > 0: inverted pendulum, CP ahead of CG), `b_tvc = F·L_tvc/I_yy`, `b_fin = 2q·A·C_δ·L_fin/I_yy`.
+3. **LQR** on the state `[∫θ, θ, θ̇]` (Bryson's rule). The Riccati equation is solved with the matrix sign function. This directly gives `K = [Ki, Kp, Kd]`, i.e. an equivalent PID. **Pole placement** `(s²+2ζωs+ω²)(s+p)` is available as an alternative.
+4. **Robustness to latency**: the loop is checked with the delay (2nd-order Padé for stability, exact delay for the margins) and the first-order servo. The weight R is swept over 6 decades. For an unstable system with delay there is an admissible band of gains: too low, the rocket diverges; too high, the latency destabilises it. The setting that reaches the target phase and gain margins is kept.
+5. **Gain scheduling** by time or by speed (ascent and descent told apart). Phase, gain and delay margins are given for every point.
+6. **Roll**: with TVC alone, roll is mechanically uncontrollable. The software warns, estimates the drift at burnout and suggests micro-fins, roll thrusters or hybrid mode. With fins, an LQR on `[φ, φ̇]` is computed and pitch/yaw/roll mixing is applied.
 
-### Module 5 — Simulateur 6-DDL
-* **RK4 à pas fixe 1 ms (1 kHz)**. La boucle de contrôle tourne à une fréquence réglable (500 Hz par défaut) et les commandes sont bloquées pendant chaque période, comme sur un vrai ordinateur de bord.
-* Orientation par **quaternion** : aucun gimbal lock, même pendant les tonneaux. Équations d'Euler avec le terme gyroscopique `ω × Iω`.
-* Rampe (mouvement contraint, puis perturbation de *tip-off*), ISA, gravité variable avec l'altitude, vent moyen avec gradient, **turbulence de Dryden** (MIL-F-8785C), rafale 1-cos, bruit et biais gyroscopiques.
-* **Détection de perte de stabilité** avant l'apogée : inclinaison > 25°, incidence > 20° (si V > 15 m/s) ou vitesse angulaire > 360°/s. On enregistre **t_instable**, **z_instable** et la cause (« 0,57 s après l'extinction »).
+### Module 5 — 6-DOF simulator
+* **Fixed-step RK4 at 1 ms (1 kHz)**. The control loop runs at an adjustable rate (500 Hz by default) and commands are held during each period, as on a real flight computer.
+* Attitude by **quaternion**: no gimbal lock, even when tumbling. Euler equations with the gyroscopic term `ω × Iω`.
+* Launch rail (constrained motion, then *tip-off* disturbance), ISA, gravity varying with altitude, mean wind with gradient, **Dryden turbulence** (MIL-F-8785C), 1-cos gust, gyro noise and bias.
+* **Loss-of-stability detection** before apogee: tilt > 25°, angle of attack > 20° (if V > 15 m/s) or angular rate > 360°/s. **t_unstable**, **z_unstable** and the cause ("0.58 s after burnout") are recorded.
 
 ### Module 6 — Visualisation
-* **Vue 3D** : modèle issu de la géométrie importée, **cardan et gouvernes animés**, flèches **Poussée (rouge)**, **Portance au CP (bleu)** et **Vitesse air (vert)**, HUD, orbite à la souris et zoom à la molette.
-* **Télémétrie synchronisée** (curseur commun, marqueurs burnout / instabilité / apogée) : altitude, v_z, Mach et q, tangage/lacet contre la consigne 0°, roulis, **δ_tvc commandé et réel avec limites ±δmax**, **marge statique dynamique**, incidence et inclinaison.
-* **Gains** : table complète (lignes rouges = autorité insuffisante, orange = marge faible) et courbes Kp/Ki/Kd et a/b/c.
-* **Exports** : `.h` C/C++ autonome (tableaux `KP_PITCH[]`… et fonction inline `gains_lookup()`, compile avec `gcc -Wall -std=c99`), `.json` détaillé, `.csv` de télémétrie. Voir `examples/firmware/tvc_controller/tvc_controller.ino`.
+* **3D view**: model built from the imported geometry, **animated gimbal and fins**, **Thrust (red)**, **Lift at CP (blue)** and **Air velocity (green)** arrows, HUD, mouse orbit and wheel zoom.
+* **Synchronised telemetry** (common cursor, burnout / instability / apogee markers): altitude, v_z, Mach and q, pitch/yaw against the 0° setpoint, roll, **commanded and actual δ_tvc with ±δmax limits**, **dynamic static margin**, angle of attack and tilt.
+* **Gains**: complete table (red rows = insufficient authority, orange = low margin) and Kp/Ki/Kd and a/b/c curves.
+* **Exports**: standalone C/C++ `.h` (arrays `KP_PITCH[]`… and inline function `gains_lookup()`, compiles with `gcc -Wall -std=c99`), detailed `.json`, telemetry `.csv`. See `examples/firmware/tvc_controller/tvc_controller.ino`.
 
-![Télémétrie](docs/capture_telemetrie.png)
+![Telemetry](docs/capture_telemetrie.png)
 ![Gains](docs/capture_gains.png)
 
 ---
 
-## 4. Préparation Android (phase 2)
-* `rocket-core` ne dépend que de `java.base` et `java.xml`, tous deux disponibles sur Android. Le réseau passe par `HttpURLConnection` et il n'y a ni réflexion ni `java.awt`.
-* Il suffit de l'ajouter comme module Gradle `java-library`. Une vue Compose s'abonne à `TelemetryListener` (avec `runOnUiThread` à la place de `Platform.runLater`).
-* `RocketSimProject` est la façade unique à appeler : `setRocket`, `setMotor`, `tune()`, `simulate(listener)`.
+## 6. Android preparation (phase 2)
+* `rocket-core` only depends on `java.base` and `java.xml`, both available on Android. Networking uses `HttpURLConnection`, with no reflection and no `java.awt`.
+* Just add it as a Gradle `java-library` module. A Compose view subscribes to `TelemetryListener` (with `runOnUiThread` instead of `Platform.runLater`).
+* `RocketSimProject` is the single facade to call: `setRocket`, `setMotor`, `tune()`, `simulate(listener)`.
 
 ---
 
-## 5. Vérifications effectuées
-* 22 tests JUnit 5, tous au vert (dont la cohérence des 5 fichiers de langue) : quaternions, inverse et déterminant, **LQR du double intégrateur contre la solution analytique K = [1, √3]**, Routh-Hurwitz du pendule inversé, racines de polynômes, détection d'une latence excessive, parseurs .eng / .rse / .ork / .rkt, **Barrowman**, ISA, JSON. Côté vol : une fusée passive instable bascule ; en TVC, vol stable propulsé puis perte après le burnout ; en hybride, vol stable jusqu'à l'apogée ; **l'apogée 6-DDL concorde à 2 % près avec la trajectoire verticale RK4 indépendante**.
-* L'en-tête `.h` exporté a été compilé et exécuté avec gcc.
-* L'interface a été lancée sous un affichage virtuel, avec les captures ci-dessus.
+## 7. Verification
+* 22 JUnit 5 tests, all passing (including the consistency of the 5 language files): quaternions, inverse and determinant, **LQR of the double integrator against the analytical solution K = [1, √3]**, Routh-Hurwitz of the inverted pendulum, polynomial roots, detection of excessive latency, .eng / .rse / .ork / .rkt parsers, **Barrowman**, ISA, JSON. Flight tests: an unstable passive rocket tumbles; with TVC, stable powered flight then loss after burnout; in hybrid mode, stable flight up to apogee; **the 6-DOF apogee agrees within 2 % with the independent vertical RK4 trajectory**.
+* The exported `.h` header was compiled and run with gcc.
+* The interface was run on a virtual display, producing the screenshots above.
 
-## 6. Limites connues
-* Les moteurs embarqués sont **approximatifs** : utilisez les fichiers thrustcurve.org pour dimensionner un vrai vol.
-* Le client thrustcurve.org est conforme à la spécification publiée, mais il n'a pas pu être exécuté ici faute d'accès réseau. Le parsing de sa réponse RASP, lui, est testé.
-* Régime transsonique et supersonique approximatif (avertissement au-delà de Mach 0,8). CP des ailerons non corrigé en supersonique.
-* RockSim : la convention `LocationMode = 2` (depuis l'arrière) et les unités de densité varient selon les versions ; vérifiez la masse et le CG affichés après import.
-* Les booster pods et la séparation multi-étages ne sont pas simulés : tout est traité comme un seul corps, avec un avertissement.
-* L'estimation d'attitude de l'ordinateur de vol est idéale (plus bruit et biais gyro optionnels). Il n'y a pas de filtre d'estimation simulé.
-* Le logiciel aide à concevoir et comprendre ; **les gains doivent être validés au banc puis par des vols progressifs.**
+## 8. Known limitations
+* The built-in motors are **approximate**: use thrustcurve.org files to size a real flight.
+* The thrustcurve.org client follows the published specification but could not be run here for lack of network access. Parsing of its RASP response is tested.
+* Approximate transonic and supersonic regime (warning above Mach 0.8). Fin CP not corrected in supersonic flow.
+* RockSim: the `LocationMode = 2` convention (from the aft end) and density units vary between versions; check the mass and CG displayed after import.
+* Booster pods and multi-stage separation are not simulated: everything is treated as a single body, with a warning.
+* The flight computer's attitude estimation is ideal (plus optional gyro noise and bias). No estimation filter is simulated.
+* The software helps design and understand; **gains must be validated on the bench, then through progressive flights.**

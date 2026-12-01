@@ -18,12 +18,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Client de l'API REST publique de thrustcurve.org (v1).
+ * Client for the public thrustcurve.org REST API (v1).
  * <ul>
- *   <li>POST /api/v1/search.json : recherche par désignation / fabricant / diamètre</li>
- *   <li>POST /api/v1/download.json : téléchargement des fichiers (format RASP)</li>
+ *   <li>POST /api/v1/search.json: search by designation / manufacturer / diameter</li>
+ *   <li>POST /api/v1/download.json: file download (RASP format)</li>
  * </ul>
- * Utilise {@link HttpURLConnection} (disponible sur desktop et Android).
+ * Uses {@link HttpURLConnection} (available on desktop and Android).
  */
 public final class ThrustCurveClient {
     private static final String BASE = "https://www.thrustcurve.org/api/v1/";
@@ -33,7 +33,7 @@ public final class ThrustCurveClient {
 
     public ThrustCurveClient(int timeoutMs) { this.timeoutMs = timeoutMs; }
 
-    /** Résultat de recherche minimal. */
+    /** Minimal search result. */
     public record SearchHit(String motorId, String manufacturer, String designation, String commonName,
                             double diameterMm, double totalImpulse, double burnTime, double avgThrust) {
         @Override
@@ -44,16 +44,16 @@ public final class ThrustCurveClient {
     }
 
     /**
-     * Recherche de moteurs. {@code commonName} ex. "F10", {@code diameterMm} &lt;= 0 pour ignorer.
-     * {@code minBurnTime} permet de filtrer les moteurs "Long Burn" (ex. 3 s).
+     * Motor search. {@code commonName} e.g. "F10", {@code diameterMm} &lt;= 0 to ignore it.
+     * {@code minBurnTime} allows filtering "Long Burn" motors (e.g. 3 s).
      */
     public List<SearchHit> search(String commonName, String manufacturer, double diameterMm, double minBurnTime)
             throws IOException {
         Map<String, Object> req = new LinkedHashMap<>();
         if (commonName != null && !commonName.isBlank()) {
             String n = commonName.trim().toUpperCase(java.util.Locale.ROOT);
-            // L'API n'accepte en commonName que le motif (1/8A|1/4A|1/2A|[A-O])[0-9]+ (ex. F10) ;
-            // une désignation complète (G8ST, H13ST-P...) passe par le champ "designation".
+            // The API only accepts commonName values matching (1/8A|1/4A|1/2A|[A-O])[0-9]+ (e.g. F10);
+            // a full designation (G8ST, H13ST-P...) goes through the "designation" field.
             if (n.matches("(1/8A|1/4A|1/2A|[A-O])[0-9]+")) req.put("commonName", n);
             else req.put("designation", commonName.trim());
         }
@@ -77,7 +77,7 @@ public final class ThrustCurveClient {
         return hits;
     }
 
-    /** Télécharge la (ou les) courbe(s) RASP du moteur identifié par {@code motorId}. */
+    /** Downloads the RASP curve(s) of the motor identified by {@code motorId}. */
     public List<Motor> download(String motorId) throws IOException {
         Map<String, Object> req = new LinkedHashMap<>();
         req.put("motorIds", List.of(motorId));
@@ -96,7 +96,7 @@ public final class ThrustCurveClient {
             try (InputStream in = new ByteArrayInputStream(raw)) {
                 motors.addAll(EngParser.parse(in, "thrustcurve.org/" + motorId));
             }
-            break; // la première courbe (la plus pertinente) suffit
+            break; // the first curve (the most relevant one) is enough
         }
         if (motors.isEmpty()) throw new IOException(tr("err.emptyRasp", motorId));
         return motors;

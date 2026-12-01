@@ -1,9 +1,9 @@
 package fr.rocketsim.core.rocket;
 
 /**
- * Composant de révolution externe (ogive, tube, transition) : intégration
- * numérique du profil r(x) pour la masse (coque mince), le CG, les inerties,
- * le volume, la surface mouillée et la surface projetée (aérodynamique).
+ * External axisymmetric component (nose cone, tube, transition): numerical
+ * integration of the profile r(x) for the mass (thin shell), CG, inertias,
+ * volume, wetted area and planform area (aerodynamics).
  */
 public abstract class AxisymmetricComponent extends RocketComponent {
     protected static final int SLICES = 120;
@@ -14,7 +14,7 @@ public abstract class AxisymmetricComponent extends RocketComponent {
     protected boolean filled = false;
     protected boolean foreRadiusAuto, aftRadiusAuto;
 
-    // Épaulements (shoulders) : contribuent à la masse, pas à l'aérodynamique
+    // Shoulders: they contribute to the mass, not to the aerodynamics
     protected double aftShoulderLength, aftShoulderRadius, aftShoulderThickness;
     protected double foreShoulderLength, foreShoulderRadius, foreShoulderThickness;
 
@@ -28,7 +28,7 @@ public abstract class AxisymmetricComponent extends RocketComponent {
     @Override
     public boolean isExternal() { return true; }
 
-    /** Rayon extérieur à la distance locale x ∈ [0, length]. */
+    /** Outer radius at local distance x ∈ [0, length]. */
     public abstract double radiusAt(double x);
 
     public double getMaxRadius() { return Math.max(foreRadius, aftRadius); }
@@ -55,7 +55,7 @@ public abstract class AxisymmetricComponent extends RocketComponent {
                 double t = Math.min(thickness, r);
                 double ds = Math.hypot(dx, r1 - r0);
                 double rIn = Math.max(r - t, 0);
-                // anneau de coque mince : section = π(r² - rIn²) projetée sur la génératrice
+                // thin-shell ring: section = π(r² - rIn²) projected on the generatrix
                 dm = density * Math.PI * (r * r - rIn * rIn) * ds;
                 ixxSlice = 0.5 * dm * (r * r + rIn * rIn);
             }
@@ -64,7 +64,7 @@ public abstract class AxisymmetricComponent extends RocketComponent {
             ixx += ixxSlice;
             iyyTop += dm * (xm * xm) + ixxSlice / 2;
         }
-        // Épaulement arrière (cylindre creux derrière le composant)
+        // Aft shoulder (hollow cylinder behind the component)
         if (aftShoulderLength > 0 && aftShoulderRadius > 0) {
             double[] s = tubeProps(aftShoulderRadius, aftShoulderThickness, aftShoulderLength, density);
             double xc = length + aftShoulderLength / 2;
@@ -86,7 +86,7 @@ public abstract class AxisymmetricComponent extends RocketComponent {
         return cache;
     }
 
-    /** {masse, Ixx, Iyy autour du CG} d'un tube creux. */
+    /** {mass, Ixx, Iyy about the CG} of a hollow tube. */
     static double[] tubeProps(double ro, double t, double len, double rho) {
         double ri = Math.max(0, ro - t);
         double m = rho * Math.PI * (ro * ro - ri * ri) * len;
@@ -110,9 +110,9 @@ public abstract class AxisymmetricComponent extends RocketComponent {
         return Math.max(0, c[3] - c[0] * c[1] * c[1]);
     }
 
-    // ---------------------------------------------------------------- géométrie aérodynamique
+    // ---------------------------------------------------------------- aerodynamic geometry
 
-    /** Volume intérieur au profil extérieur (m³). */
+    /** Volume enclosed by the outer profile (m³). */
     public double getVolume() {
         double v = 0, dx = length / SLICES;
         for (int i = 0; i < SLICES; i++) {
@@ -122,7 +122,7 @@ public abstract class AxisymmetricComponent extends RocketComponent {
         return v;
     }
 
-    /** Surface projetée latérale (2 r dx) et son centroïde local. */
+    /** Lateral planform area (2 r dx) and its local centroid. */
     public double[] getPlanform() {
         double a = 0, ax = 0, dx = length / SLICES;
         for (int i = 0; i < SLICES; i++) {
@@ -134,7 +134,7 @@ public abstract class AxisymmetricComponent extends RocketComponent {
         return new double[]{a, a > 0 ? ax / a : length / 2};
     }
 
-    /** Surface mouillée (m²). */
+    /** Wetted area (m²). */
     public double getWettedArea() {
         double s = 0, dx = length / SLICES;
         for (int i = 0; i < SLICES; i++) {

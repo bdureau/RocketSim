@@ -1,6 +1,6 @@
 package fr.rocketsim.core.rocket;
 
-/** Composant pouvant recevoir le moteur (tube interne ou tube de corps). */
+/** Component that can hold the motor (inner tube or body tube). */
 public interface MotorMountable {
     boolean isMotorMount();
     void setMotorMount(boolean b);

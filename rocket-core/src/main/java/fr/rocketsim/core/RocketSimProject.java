@@ -20,9 +20,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Façade du moteur de calcul : regroupe fusée, moteur, actionneurs et
- * paramètres, et enchaîne synthèse des gains puis simulation.
- * Utilisée par la CLI, l'interface JavaFX et (phase 2) l'application Android.
+ * Facade of the computation engine: groups rocket, motor, actuators and
+ * settings, and chains gain synthesis then simulation.
+ * Used by the CLI, the JavaFX interface and (phase 2) the Android application.
  */
 public final class RocketSimProject {
     private Rocket rocket;
@@ -36,13 +36,13 @@ public final class RocketSimProject {
     private double rollAsymmetryCl0 = 2e-5;
     private double motorRollArm = 1e-5;
     private double cdMultiplier = 1.0;
-    private final List<double[]> extraMasses = new ArrayList<>();   // {masse, x, longueur}
+    private final List<double[]> extraMasses = new ArrayList<>();   // {mass, x, length}
     private final List<String> extraMassNames = new ArrayList<>();
 
     private Vehicle vehicle;
     private AutoTuner.Result tuning;
 
-    /** Construit le véhicule avec la configuration courante. */
+    /** Builds the vehicle with the current configuration. */
     public Vehicle buildVehicle() {
         if (rocket == null) throw new IllegalStateException(tr("err.noRocket"));
         if (motor == null) throw new IllegalStateException(tr("err.noMotor"));
@@ -57,14 +57,14 @@ public final class RocketSimProject {
         return vehicle;
     }
 
-    /** Synthèse automatique des gains (module 4). */
+    /** Automatic gain synthesis (module 4). */
     public AutoTuner.Result tune() {
         buildVehicle();
         tuning = new AutoTuner(vehicle, tunerConfig, simConfig).tune();
         return tuning;
     }
 
-    /** Simulation 6-DDL (module 5) avec les gains courants (synthétisés si nécessaire). */
+    /** 6-DOF simulation (module 5) with the current gains (synthesised if needed). */
     public SimulationResult simulate(TelemetryListener listener) {
         if (tuning == null || vehicle == null) tune();
         SixDofSimulator sim = new SixDofSimulator(vehicle, tuning.schedule(), simConfig);
@@ -74,7 +74,7 @@ public final class RocketSimProject {
         return r;
     }
 
-    /** Crée un simulateur prêt à l'emploi (permet l'annulation depuis l'UI). */
+    /** Creates a ready-to-run simulator (allows cancellation from the UI). */
     public SixDofSimulator createSimulator() {
         if (tuning == null || vehicle == null) tune();
         return new SixDofSimulator(vehicle, tuning.schedule(), simConfig);

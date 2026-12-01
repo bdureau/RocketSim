@@ -3,9 +3,9 @@ package fr.rocketsim.core.actuator;
 import java.util.ArrayDeque;
 
 /**
- * Modèle de servomoteur : retard pur (latence) → 1er ordre petits signaux →
- * limitation de vitesse (slew rate) → saturation de débattement.
- * Mis à jour au pas physique (ex. 1 kHz).
+ * Servo model: pure delay (latency) → first-order small-signal response →
+ * rate limit (slew rate) → deflection saturation.
+ * Updated at the physics step (e.g. 1 kHz).
  */
 public final class ServoModel {
     private final double maxAngle;      // rad
@@ -14,7 +14,7 @@ public final class ServoModel {
     private final int delaySteps;
     private final ArrayDeque<Double> buffer = new ArrayDeque<>();
     private double position;            // rad
-    private double offset;              // rad (désalignement mécanique)
+    private double offset;              // rad (mechanical misalignment)
     private boolean saturated;
 
     public ServoModel(double maxAngleDeg, double slewRateDegS, double latencyS, double timeConstantS, double dt) {
@@ -26,7 +26,7 @@ public final class ServoModel {
 
     public void setOffset(double offsetRad) { this.offset = offsetRad; }
 
-    /** Avance d'un pas {@code dt} avec la commande {@code cmd} (rad). Renvoie la position réelle. */
+    /** Advances one step {@code dt} with command {@code cmd} (rad). Returns the actual position. */
     public double update(double cmd, double dt) {
         buffer.addLast(cmd);
         double delayed = buffer.size() > delaySteps ? buffer.pollFirst() : 0.0;
@@ -39,7 +39,7 @@ public final class ServoModel {
             saturated = true;
         }
         double step = desiredRate * dt;
-        // Pas de dépassement de la cible
+        // Do not overshoot the target
         if (Math.abs(step) > Math.abs(target - position)) step = target - position;
         position += step;
         return getPosition();

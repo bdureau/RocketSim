@@ -3,10 +3,10 @@ package fr.rocketsim.core.actuator;
 import static fr.rocketsim.core.i18n.I18n.tr;
 
 /**
- * Configuration des 4 gouvernes mobiles (disposition en croix : +Y, +Z, -Y, -Z
- * dans le repère corps). Peuvent être placées à l'avant du CG (canards) ou à
- * l'arrière (gouvernes) : le signe du bras de levier est pris en compte par
- * l'allocation de commande.
+ * Configuration of the 4 movable control fins (cross layout: +Y, +Z, -Y, -Z
+ * in the body frame). They can be placed ahead of the CG (canards) or behind
+ * it (tail control fins): the sign of the lever arm is handled by the
+ * control allocation.
  */
 public final class ActiveFinConfig {
     public enum Profile {
@@ -14,9 +14,9 @@ public final class ActiveFinConfig {
         SYMMETRIC_AIRFOIL(1.00, 0.006),
         DOUBLE_WEDGE(0.95, 0.008);
 
-        /** Facteur d'efficacité sur la pente de portance. */
+        /** Efficiency factor applied to the lift slope. */
         public final double liftEfficiency;
-        /** Coefficient de traînée de profil (rapporté à la surface de la gouverne). */
+        /** Profile drag coefficient (referred to the fin area). */
         public final double profileDrag;
 
         Profile(double eff, double cd0) {
@@ -28,33 +28,33 @@ public final class ActiveFinConfig {
         public String toString() { return tr("profile." + name()); }
     }
 
-    /** Position absolue du bord d'attaque à l'emplanture (m depuis la pointe). */
+    /** Absolute position of the root leading edge (m from the nose tip). */
     public double leadingEdgeX = 0.15;
     public double rootChord = 0.040;
     public double tipChord = 0.025;
-    /** Envergure d'une gouverne (m). */
+    /** Span of one fin (m). */
     public double span = 0.030;
     public double sweep = 0.010;
     public double thickness = 0.002;
     public Profile profile = Profile.FLAT_PLATE;
-    /** Masse totale des 4 gouvernes + servos (kg), ajoutée au modèle massique. */
+    /** Total mass of the 4 fins + servos (kg), added to the mass model. */
     public double totalMass = 0.040;
 
     public double maxDeflectionDeg = 15.0;
     public double slewRateDegS = 400.0;
     public double latencyS = 0.015;
     public double servoTimeConstantS = 0.012;
-    /** Inclure la portance passive des gouvernes dans le modèle aérodynamique. */
+    /** Include the passive lift of the fins in the aerodynamic model. */
     public boolean includePassiveLift = true;
 
     public double area() { return 0.5 * (rootChord + tipChord) * span; }
 
     public double aspectRatio() {
         double a = area();
-        return a > 0 ? 2 * span * span / a : 0; // gouverne + son image dans le corps
+        return a > 0 ? 2 * span * span / a : 0; // fin + its image in the body
     }
 
-    /** Centre aérodynamique (≈ quart de corde moyenne) en position absolue. */
+    /** Aerodynamic centre (≈ quarter of the mean chord), absolute position. */
     public double centerOfPressureX() {
         double cr = rootChord, ct = tipChord, sum = cr + ct;
         if (sum <= 0) return leadingEdgeX;
@@ -63,7 +63,7 @@ public final class ActiveFinConfig {
         return leadingEdgeX + xmac + 0.25 * mac;
     }
 
-    /** Distance radiale du centre de pression de la gouverne à l'axe (pour le roulis). */
+    /** Radial distance from the fin centre of pressure to the axis (for roll). */
     public double rollArm(double bodyRadius) {
         double cr = rootChord, ct = tipChord, sum = cr + ct;
         double y = sum > 0 ? span * (cr + 2 * ct) / (3 * sum) : span / 2;

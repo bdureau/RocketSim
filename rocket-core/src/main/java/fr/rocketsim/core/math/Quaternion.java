@@ -1,11 +1,11 @@
 package fr.rocketsim.core.math;
 
 /**
- * Quaternion unitaire immuable (w, x, y, z) représentant la rotation
- * repère corps -> repère inertiel : v_inertiel = q ⊗ v_corps ⊗ q*.
+ * Immutable unit quaternion (w, x, y, z) representing the rotation
+ * body frame -> inertial frame: v_inertial = q ⊗ v_body ⊗ q*.
  * <p>
- * L'utilisation des quaternions évite le blocage de cardan (gimbal lock)
- * lors des basculements complets de la fusée (perte de stabilité, tonneau).
+ * Quaternions avoid gimbal lock during complete rocket flips
+ * (loss of stability, tumbling).
  */
 public final class Quaternion {
     public static final Quaternion IDENTITY = new Quaternion(1, 0, 0, 0);
@@ -19,14 +19,14 @@ public final class Quaternion {
         this.z = z;
     }
 
-    /** Rotation d'angle {@code angle} (rad) autour de l'axe {@code axis}. */
+    /** Rotation of {@code angle} (rad) about the axis {@code axis}. */
     public static Quaternion fromAxisAngle(Vec3 axis, double angle) {
         Vec3 a = axis.normalized();
         double s = Math.sin(angle / 2);
         return new Quaternion(Math.cos(angle / 2), a.x * s, a.y * s, a.z * s);
     }
 
-    /** Plus petite rotation amenant le vecteur unitaire {@code from} sur {@code to}. */
+    /** Smallest rotation bringing the unit vector {@code from} onto {@code to}. */
     public static Quaternion fromTwoVectors(Vec3 from, Vec3 to) {
         Vec3 f = from.normalized(), t = to.normalized();
         double d = f.dot(t);
@@ -74,13 +74,13 @@ public final class Quaternion {
     }
 
     /**
-     * Dérivée temporelle q̇ = ½ q ⊗ (0, ω) avec ω exprimée dans le repère corps.
+     * Time derivative q̇ = ½ q ⊗ (0, ω) with ω expressed in the body frame.
      */
     public Quaternion derivative(Vec3 omegaBody) {
         return mul(new Quaternion(0, omegaBody.x, omegaBody.y, omegaBody.z)).scale(0.5);
     }
 
-    /** Matrice de rotation 3x3 (ligne par ligne) corps -> inertiel. */
+    /** 3x3 rotation matrix (row by row) body -> inertial. */
     public double[] toMatrix() {
         double ww = w * w, xx = x * x, yy = y * y, zz = z * z;
         return new double[]{

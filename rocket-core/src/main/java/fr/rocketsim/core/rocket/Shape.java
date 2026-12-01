@@ -1,16 +1,16 @@
 package fr.rocketsim.core.rocket;
 
 /**
- * Formes d'ogive / transition (mêmes définitions qu'OpenRocket).
- * {@link #normalized(double, double)} renvoie r/R pour x/L ∈ [0,1].
+ * Nose cone / transition shapes (same definitions as OpenRocket).
+ * {@link #normalized(double, double)} returns r/R for x/L ∈ [0,1].
  */
 public enum Shape {
     CONICAL, OGIVE, ELLIPSOID, POWER, PARABOLIC, HAACK;
 
     /**
-     * @param u     position normalisée x/L (0 = pointe)
-     * @param param paramètre de forme (ogive : 1 = tangente ; power : exposant ;
-     *              parabolic : K ; haack : C, 0 = Von Kármán)
+     * @param u     normalised position x/L (0 = tip)
+     * @param param shape parameter (ogive: 1 = tangent; power: exponent;
+     *              parabolic: K; haack: C, 0 = Von Kármán)
      */
     public double normalized(double u, double param) {
         u = Math.max(0, Math.min(1, u));
@@ -18,7 +18,7 @@ public enum Shape {
             case CONICAL:
                 return u;
             case OGIVE:
-                // L'ogive dépend de l'élancement réel L/R : utiliser radius(x, L, R, param).
+                // The ogive depends on the actual fineness ratio L/R: use radius(x, L, R, param).
                 return radius(u * 5, 5, 1, param);
             case ELLIPSOID:
                 return Math.sqrt(Math.max(0, 2 * u - u * u));
@@ -36,7 +36,7 @@ public enum Shape {
         }
     }
 
-    /** Rayon réel à l'abscisse x pour une longueur L et un rayon de base R. */
+    /** Actual radius at abscissa x for a length L and a base radius R. */
     public double radius(double x, double L, double R, double param) {
         if (L <= 0) return R;
         if (this == OGIVE && param >= 0.001) {

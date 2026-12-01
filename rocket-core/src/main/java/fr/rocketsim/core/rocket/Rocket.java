@@ -6,8 +6,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Modèle de fusée : liste ordonnée des composants externes de premier niveau
- * (ogive, tubes, transitions) portant leurs sous-composants.
+ * Rocket model: ordered list of the first-level external components
+ * (nose cone, tubes, transitions) holding their sub-components.
  */
 public final class Rocket {
     private String name = tr("rocket.defaultName");
@@ -19,7 +19,7 @@ public final class Rocket {
     public void addSection(RocketComponent c) { sections.add(c); }
     public List<RocketComponent> getSections() { return sections; }
 
-    /** Tous les composants (parcours en profondeur). */
+    /** All components (depth-first traversal). */
     public List<RocketComponent> getAllComponents() {
         List<RocketComponent> out = new ArrayList<>();
         for (RocketComponent c : sections) c.collect(out);
@@ -32,7 +32,7 @@ public final class Rocket {
         return max;
     }
 
-    /** Rayon de référence = rayon maximal du corps (référence Barrowman). */
+    /** Reference radius = maximum body radius (Barrowman reference). */
     public double getReferenceRadius() {
         double r = 0;
         for (RocketComponent c : getAllComponents())
@@ -45,7 +45,7 @@ public final class Rocket {
         return Math.PI * r * r;
     }
 
-    /** Rayon extérieur du corps à la position absolue x (0 hors du corps). */
+    /** Outer body radius at absolute position x (0 outside the body). */
     public double bodyRadiusAt(double x) {
         for (RocketComponent c : sections) {
             if (c instanceof AxisymmetricComponent a && x >= c.getXTop() && x <= c.getXBottom())
@@ -54,7 +54,7 @@ public final class Rocket {
         return 0;
     }
 
-    /** Support moteur désigné (le plus en arrière si plusieurs). */
+    /** Designated motor mount (the aftmost one if there are several). */
     public MotorMountable getMotorMount() {
         MotorMountable best = null;
         for (RocketComponent c : getAllComponents()) {

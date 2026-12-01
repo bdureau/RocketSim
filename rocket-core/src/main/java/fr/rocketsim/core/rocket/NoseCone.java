@@ -2,7 +2,7 @@ package fr.rocketsim.core.rocket;
 
 import static fr.rocketsim.core.i18n.I18n.tr;
 
-/** Ogive (pointe en x = 0 local, base de rayon aftRadius). */
+/** Ogive (tip at local x = 0, base of radius aftRadius). */
 public final class NoseCone extends AxisymmetricComponent {
     private Shape shape = Shape.OGIVE;
     private double shapeParameter = 1.0;

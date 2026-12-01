@@ -2,15 +2,15 @@ package fr.rocketsim.core.actuator;
 
 import static fr.rocketsim.core.i18n.I18n.tr;
 
-/** Mode de contrôle actif. */
+/** Active control mode. */
 public enum ControlMode {
-    /** Aucun contrôle actif (vol passif, référence). */
+    /** No active control (passive flight, reference). */
     NONE,
-    /** Cardan moteur 2 axes (tangage / lacet). Roulis non contrôlable. */
+    /** 2-axis gimballed motor (pitch / yaw). Roll not controllable. */
     TVC,
-    /** 4 gouvernes / canards mobiles : tangage, lacet et roulis. */
+    /** 4 movable fins / canards: pitch, yaw and roll. */
     FINS,
-    /** TVC pour tangage/lacet + gouvernes (tangage/lacet/roulis, relais après extinction). */
+    /** TVC for pitch/yaw + fins (pitch/yaw/roll, take over after burnout). */
     HYBRID;
 
     public boolean hasTvc() { return this == TVC || this == HYBRID; }

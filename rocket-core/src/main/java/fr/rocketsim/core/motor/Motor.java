@@ -5,11 +5,11 @@ import static fr.rocketsim.core.i18n.I18n.tr;
 import java.util.Arrays;
 
 /**
- * Moteur fusée défini par sa courbe de poussée F(t) et sa masse.
+ * Rocket motor defined by its thrust curve F(t) and its mass.
  * <p>
- * La masse de propergol restante est calculée par proportionnalité à
- * l'impulsion consommée (hypothèse standard RASP / OpenRocket) sauf si le
- * fichier source (.rse) fournit explicitement une courbe de masse.
+ * The remaining propellant mass is computed proportionally to the
+ * consumed impulse (standard RASP / OpenRocket assumption) unless the
+ * source file (.rse) explicitly provides a mass curve.
  */
 public final class Motor {
     private final String manufacturer;
@@ -17,11 +17,11 @@ public final class Motor {
     private final double diameter;      // m
     private final double length;        // m
     private final double propellantMass; // kg
-    private final double totalMass;     // kg (au décollage)
+    private final double totalMass;     // kg (at lift-off)
     private final String delays;
     private final double[] time;        // s
     private final double[] thrust;      // N
-    private final double[] propRemaining; // kg (même échantillonnage que time)
+    private final double[] propRemaining; // kg (same sampling as time)
     private final boolean approximate;
     private final String source;
 
@@ -37,7 +37,7 @@ public final class Motor {
         this.propellantMass = propellantMass;
         this.totalMass = totalMass;
         this.delays = delays;
-        // Ajout d'un point initial (0, 0) si absent (convention RASP)
+        // Add an initial point (0, 0) if missing (RASP convention)
         if (time[0] > 0) {
             double[] t2 = new double[time.length + 1];
             double[] f2 = new double[time.length + 1];
@@ -76,7 +76,7 @@ public final class Motor {
         return Math.max(s, 1e-9);
     }
 
-    /** Interpolation linéaire générique sur la table (t, values). */
+    /** Generic linear interpolation in the table (t, values). */
     private double interp(double[] values, double t) {
         if (t <= time[0]) return values[0];
         if (t >= time[time.length - 1]) return values[values.length - 1];
@@ -88,20 +88,20 @@ public final class Motor {
         return values[i - 1] + u * (values[i] - values[i - 1]);
     }
 
-    /** Poussée (N) à l'instant t depuis l'allumage. */
+    /** Thrust (N) at time t since ignition. */
     public double thrust(double t) {
         if (t < 0 || t > getBurnTime()) return 0;
         return interp(thrust, t);
     }
 
-    /** Masse de propergol restante (kg) à l'instant t. */
+    /** Remaining propellant mass (kg) at time t. */
     public double propellantRemaining(double t) {
         if (t <= 0) return propellantMass;
         if (t >= getBurnTime()) return propRemaining[propRemaining.length - 1];
         return interp(propRemaining, t);
     }
 
-    /** Débit massique (kg/s) à l'instant t (> 0 pendant la combustion). */
+    /** Mass flow (kg/s) at time t (> 0 while burning). */
     public double massFlow(double t) {
         double h = 1e-3;
         return Math.max(0, (propellantRemaining(t - h) - propellantRemaining(t + h)) / (2 * h));
@@ -119,7 +119,7 @@ public final class Motor {
         return m;
     }
 
-    /** Classe d'impulsion NAR/TRA (A, B, ..., O). */
+    /** NAR/TRA impulse class (A, B, ..., O). */
     public String getImpulseClass() {
         double it = getTotalImpulse();
         double limit = 2.5;
@@ -138,7 +138,7 @@ public final class Motor {
     public String getDelays() { return delays; }
     public double[] getTimePoints() { return time.clone(); }
     public double[] getThrustPoints() { return thrust.clone(); }
-    /** true si la courbe est une approximation embarquée (pas un fichier certifié). */
+    /** true if the curve is a built-in approximation (not a certified file). */
     public boolean isApproximate() { return approximate; }
     public String getSource() { return source; }
 

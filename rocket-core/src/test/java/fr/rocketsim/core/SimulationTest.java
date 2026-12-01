@@ -37,9 +37,9 @@ class SimulationTest {
         AutoTuner.Result tr = p.tune();
         assertTrue(tr.schedule().getPoints().size() > 50);
         SimulationResult r = p.simulate(null);
-        assertTrue(r.maxTiltPoweredDeg < 5, "inclinaison propulsée " + r.maxTiltPoweredDeg);
+        assertTrue(r.maxTiltPoweredDeg < 5, "powered tilt " + r.maxTiltPoweredDeg);
         assertFalse(r.isStableFlight());
-        assertTrue(r.instabilityTime > r.burnoutTime, "instabilité avant burnout");
+        assertTrue(r.instabilityTime > r.burnoutTime, "instability before burnout");
         assertTrue(r.instabilityTime < r.burnoutTime + 3);
     }
 

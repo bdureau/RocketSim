@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Compilation sans Maven (JDK 17+ requis ; JavaFX SDK pour l'interface).
-#   ./build.sh                      -> compile rocket-core, lance les tests si JUnit est fourni
+# Build without Maven (JDK 17+ required; JavaFX SDK for the user interface).
+#   ./build.sh                      -> compiles rocket-core, runs the tests if JUnit is provided
 #   JAVAFX_LIB=/chemin/javafx-sdk/lib ./build.sh   -> compile aussi rocket-desktop
 #   JUNIT_JAR=/chemin/junit-platform-console-standalone.jar ./build.sh
-# Avec Maven (recommandé) : mvn package  puis  mvn -pl rocket-desktop javafx:run
+# With Maven (recommended): mvn package  then  mvn -pl rocket-desktop javafx:run
 set -euo pipefail
 cd "$(dirname "$0")"
 OUT=build

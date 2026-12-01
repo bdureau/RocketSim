@@ -15,17 +15,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Modèle aérodynamique "Barrowman étendu" :
+ * "Extended Barrowman" aerodynamic model:
  * <ul>
- *   <li>Ogive / transitions : théorie des corps élancés, CNα = 2(A_ar - A_av)/A_ref,
- *       CP = (x_ar·A_ar - x_av·A_av - V) / (A_ar - A_av).</li>
- *   <li>Ailerons : pente de portance de Diederich (inclut la compressibilité de
- *       Prandtl-Glauert), facteur d'interférence corps-ailerons 1 + r/(s+r),
- *       CP de Barrowman ; régime supersonique d'Ackeret (4/β).</li>
- *   <li>Portance du corps à forte incidence (Galejs) : CN = K·(A_plan/A_ref)·sin²α, K = 1,1.</li>
- *   <li>Traînée axiale : frottement (Schlichting turbulent + rugosité), pression
- *       d'ogive et de bord d'attaque, culot (réduit pendant la propulsion), onde transsonique.</li>
- *   <li>Amortissements : tangage (Σ CNα·(x-x_CG)²), écoulement transverse du corps, roulis.</li>
+ *   <li>Nose cone / transitions: slender-body theory, CNα = 2(A_aft - A_fore)/A_ref,
+ *       CP = (x_aft·A_aft - x_fore·A_fore - V) / (A_aft - A_fore).</li>
+ *   <li>Fins: Diederich lift slope (includes Prandtl-Glauert compressibility),
+ *       body-fin interference factor 1 + r/(s+r), Barrowman CP;
+ *       Ackeret supersonic regime (4/β).</li>
+ *   <li>Body lift at high angle of attack (Galejs): CN = K·(A_plan/A_ref)·sin²α, K = 1.1.</li>
+ *   <li>Axial drag: skin friction (turbulent Schlichting + roughness), nose and
+ *       leading-edge pressure, base drag (reduced while thrusting), transonic wave drag.</li>
+ *   <li>Damping: pitch (Σ CNα·(x-x_CG)²), body cross-flow, roll.</li>
  * </ul>
  */
 public final class AeroModel {
@@ -46,10 +46,10 @@ public final class AeroModel {
     private final double[][] bodySlices; // {x, r, dx}
     private double cdMultiplier = 1.0;
 
-    /** Contributeur linéaire à la portance (ogive, transition). */
+    /** Linear lift contributor (nose cone, transition). */
     private record LiftPart(String name, double cnAlpha, double xcp) { }
 
-    /** Aileron (fixe ou actif) : la pente dépend du Mach. */
+    /** Fin (fixed or active): the slope depends on Mach. */
     private static final class FinPart {
         String name;
         int count;
@@ -144,7 +144,7 @@ public final class AeroModel {
             finWet += 2 * 4 * p.area;
             this.activeFinProfileDrag = active.profile.profileDrag;
             this.activeFinArea = 4 * p.area;
-            if (!active.includePassiveLift) p.efficiency = -p.efficiency; // marqueur : exclu de la portance passive
+            if (!active.includePassiveLift) p.efficiency = -p.efficiency; // marker: excluded from passive lift
         } else {
             this.activeFinProfileDrag = 0;
             this.activeFinArea = 0;
@@ -163,7 +163,7 @@ public final class AeroModel {
         return Math.sqrt(Math.max(Math.abs(1 - mach * mach), 0.09));
     }
 
-    /** Pente de portance d'UN aileron rapportée à A_ref (par radian), hors interférence. */
+    /** Lift slope of ONE fin referred to A_ref (per radian), without interference. */
     private double finCnAlphaSingle(FinPart p, double mach) {
         double sub = 2 * Math.PI * p.aspectRatio * (p.area / refArea)
                 / (2 + Math.sqrt(4 + Math.pow(beta(Math.min(mach, 0.9)) * p.aspectRatio / Math.cos(p.midSweep), 2)));
@@ -174,7 +174,7 @@ public final class AeroModel {
         return sub * (1 - u) + sup * u;
     }
 
-    /** Pente pour un jeu de N ailerons (plan de tangage), interférence incluse. */
+    /** Slope of a set of N fins (pitch plane), interference included. */
     private double finSetCnAlpha(FinPart p, double mach) {
         double single = finCnAlphaSingle(p, mach);
         double nFactor;
@@ -192,7 +192,7 @@ public final class AeroModel {
     }
 
     /**
-     * Coefficients aérodynamiques à l'incidence {@code alpha} (rad, ≥ 0) et au Mach donné.
+     * Aerodynamic coefficients at angle of attack {@code alpha} (rad, ≥ 0) and the given Mach number.
      */
     public Coefficients coefficients(double alpha, double mach) {
         double sa = Math.sin(alpha);
@@ -219,19 +219,19 @@ public final class AeroModel {
         return new Coefficients(cn, cnaSum, xcp, xcpLinear);
     }
 
-    /** Résultat du calcul de portance. */
+    /** Result of the lift computation. */
     public record Coefficients(double cn, double cnAlpha, double xcp, double xcpAlpha0) { }
 
-    // ---------------------------------------------------------------- traînée
+    // ---------------------------------------------------------------- drag
 
     /**
-     * Coefficient de traînée axiale (rapporté à A_ref).
+     * Axial drag coefficient (referred to A_ref).
      *
-     * @param mach             nombre de Mach
-     * @param speed            vitesse air (m/s)
-     * @param kinVisc          viscosité cinématique (m²/s)
-     * @param thrusting        moteur en fonctionnement (réduction de la traînée de culot)
-     * @param nozzleRadius     rayon de la tuyère / du moteur (m)
+     * @param mach             Mach number
+     * @param speed            airspeed (m/s)
+     * @param kinVisc          kinematic viscosity (m²/s)
+     * @param thrusting        motor burning (reduced base drag)
+     * @param nozzleRadius     nozzle / motor radius (m)
      */
     public double dragCoefficient(double mach, double speed, double kinVisc, boolean thrusting, double nozzleRadius) {
         double re = Math.max(speed, 0.1) * length / kinVisc;
@@ -240,28 +240,28 @@ public final class AeroModel {
         else cf = 1.0 / Math.pow(1.50 * Math.log(re) - 5.6, 2);
         double cfRough = 0.032 * Math.pow(ROUGHNESS / Math.max(length, 0.01), 0.2);
         cf = Math.max(cf, cfRough);
-        // Correction de compressibilité
+        // Compressibility correction
         if (mach < 1) cf *= 1 - 0.1 * mach * mach;
         else cf /= Math.pow(1 + 0.15 * mach * mach, 0.58);
 
         double fineness = length / (2 * refRadius);
         double cdFriction = cf * ((1 + 1 / (2 * fineness)) * bodyWetted + (1 + 2 * finThicknessRatio) * finWetted) / refArea;
 
-        // Pression d'ogive
+        // Nose cone pressure drag
         double cdNose = noseConePressureCd;
         if (mach > 0.8) cdNose += 0.15 * Math.min(1, (mach - 0.8) / 0.4) * (noseConePressureCd > 0 ? 1 : 0.5);
 
-        // Bords d'attaque des ailerons
+        // Fin leading edges
         double qStag = mach < 0.9 ? Math.pow(1 - mach * mach, -0.417) - 1 : 1 - 1.785 * (mach - 0.9);
         double cdLE = (roundedFins ? 0.8 * 0.5 : 0.85) * Math.max(0.1, 0.1 + qStag) * finLeadingEdgeArea / refArea;
 
-        // Culot (corps + bords de fuite carrés des ailerons)
+        // Base (body + square fin trailing edges)
         double cdBaseCoef = mach < 1 ? 0.12 + 0.13 * mach * mach : 0.25 / mach;
         double baseArea = Math.PI * aftRadius * aftRadius;
         if (thrusting) baseArea = Math.max(0, baseArea - Math.PI * nozzleRadius * nozzleRadius);
         double cdBase = cdBaseCoef * (baseArea + finBaseArea) / refArea;
 
-        // Tube de guidage, gouvernes actives (traînée de profil)
+        // Launch lug, active fins (profile drag)
         double cdLug = 1.2 * launchLugFrontal / refArea;
         double cdActive = activeFinProfileDrag * activeFinArea / refArea;
 
@@ -276,7 +276,7 @@ public final class AeroModel {
 
     // ---------------------------------------------------------------- amortissements
 
-    /** Σ CNα_i·(x_i - x_CG)² (m²) : amortissement aérodynamique linéaire de tangage. */
+    /** Σ CNα_i·(x_i - x_CG)² (m²): linear aerodynamic pitch damping. */
     public double pitchDampingSum(double xcg, double mach) {
         double s = 0;
         for (LiftPart p : parts) s += Math.abs(p.cnAlpha) * Math.pow(p.xcp - xcg, 2);
@@ -287,8 +287,8 @@ public final class AeroModel {
     }
 
     /**
-     * Amortissement non linéaire par écoulement transverse du corps (Cd_c = 1,1) :
-     * M = -½ρ·ω|ω|·Σ 2r·dx·Cd_c·|x - x_CG|³. Renvoie la somme (m⁵).
+     * Non-linear damping from body cross-flow (Cd_c = 1.1):
+     * M = -½ρ·ω|ω|·Σ 2r·dx·Cd_c·|x - x_CG|³. Returns the sum (m⁵).
      */
     public double bodyCrossflowDamping(double xcg) {
         double s = 0;
@@ -296,7 +296,7 @@ public final class AeroModel {
         return s;
     }
 
-    /** Σ N·CNα1·r² (m²) : amortissement de roulis (M = -½ρV·A_ref·Σ·p). */
+    /** Σ N·CNα1·r² (m²): roll damping (M = -½ρV·A_ref·Σ·p). */
     public double rollDampingSum(double mach) {
         double s = 0;
         for (FinPart f : fins) s += f.count * finCnAlphaSingle(f, mach) * f.rollArm * f.rollArm;
@@ -304,18 +304,18 @@ public final class AeroModel {
         return s;
     }
 
-    /** Coefficient de couple de roulis dû au calage (cant) des ailerons fixes (m) : M = q·A_ref·valeur. */
+    /** Roll moment coefficient caused by the cant of the fixed fins (m): M = q·A_ref·value. */
     public double rollForcingFromCant(double mach) {
         double s = 0;
         for (FinPart f : fins) s += f.count * finCnAlphaSingle(f, mach) * f.cantRad * f.rollArm;
         return s;
     }
 
-    // ---------------------------------------------------------------- gouvernes actives
+    // ---------------------------------------------------------------- active fins
 
     public boolean hasActiveFins() { return activeFins != null; }
 
-    /** Force normale d'une gouverne par radian de braquage, rapportée à q·A_ref. */
+    /** Normal force of one fin per radian of deflection, referred to q·A_ref. */
     public double activeFinForcePerRad(double mach) {
         if (activeFins == null) return 0;
         return finCnAlphaSingle(activeFins, mach) * activeFins.interference * Math.abs(activeFins.efficiency);
@@ -333,7 +333,7 @@ public final class AeroModel {
     public void setCdMultiplier(double k) { this.cdMultiplier = k; }
     public double getCdMultiplier() { return cdMultiplier; }
 
-    /** Détail des contributions (pour l'affichage console / UI). */
+    /** Breakdown of the contributions (for console / UI display). */
     public String describe(double mach) {
         StringBuilder sb = new StringBuilder();
         for (LiftPart p : parts)

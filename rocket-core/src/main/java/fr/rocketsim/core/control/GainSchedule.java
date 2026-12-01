@@ -5,8 +5,8 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Table de gains évolutifs (gain scheduling) indexée par le temps depuis
- * l'allumage ou par la vitesse air.
+ * Table of scheduled gains indexed by the time since ignition or by
+ * the airspeed.
  */
 public final class GainSchedule {
     public enum Index { TIME, VELOCITY }
@@ -23,7 +23,7 @@ public final class GainSchedule {
     public void setIndex(Index i) { this.index = i; }
     public boolean isEmpty() { return points.isEmpty(); }
 
-    /** Gains interpolés à l'instant {@code t} (ou à la vitesse {@code v} selon l'index). */
+    /** Gains interpolated at time {@code t} (or at speed {@code v}, depending on the index). */
     public GainPoint lookup(double t, double v) {
         if (points.isEmpty()) return null;
         if (index == Index.VELOCITY) return lookupVelocity(v, t);
@@ -40,9 +40,9 @@ public final class GainSchedule {
     }
 
     /**
-     * Indexation par la vitesse : on distingue la phase propulsée (vitesse croissante)
-     * de la phase balistique (vitesse décroissante) en utilisant le temps pour choisir
-     * le segment, puis la vitesse pour interpoler dans ce segment.
+     * Indexing by speed: the powered phase (increasing speed) is told apart from
+     * the coast phase (decreasing speed) by using the time to pick the segment,
+     * then the speed to interpolate within that segment.
      */
     private GainPoint lookupVelocity(double v, double t) {
         GainPoint best = null;
@@ -68,8 +68,8 @@ public final class GainSchedule {
     }
 
     /**
-     * Dernier instant où le contrôle de tangage est garanti (autorité suffisante pour
-     * compenser l'incidence de référence) : fenêtre de stabilité contrôlée.
+     * Last instant at which pitch control is guaranteed (enough authority to
+     * compensate the reference angle of attack): controlled stability window.
      */
     public double firstControllableTime() {
         for (GainPoint p : points) if (p.controllable()) return p.t();

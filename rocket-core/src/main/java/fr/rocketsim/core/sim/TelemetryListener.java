@@ -1,6 +1,6 @@
 package fr.rocketsim.core.sim;
 
-/** Observateur de la simulation (UI desktop, Android, export...). */
+/** Simulation observer (desktop UI, Android, export...). */
 public interface TelemetryListener {
     void onFrame(TelemetryFrame frame);
 

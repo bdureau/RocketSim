@@ -1,8 +1,8 @@
 package fr.rocketsim.core.control;
 
 /**
- * PID discret à dérivée sur la mesure (vitesse angulaire gyroscope), avec
- * anti-windup par intégration conditionnelle et bornage de l'intégrale.
+ * Discrete PID with derivative on measurement (gyroscope angular rate),
+ * anti-windup through conditional integration and a bounded integral.
  * <pre>
  *   u = Kp·e + Ki·∫e·dt - Kd·ω
  * </pre>
@@ -16,7 +16,7 @@ public final class PidController {
         double uNoI = kp * error - kd * rate;
         double candidate = integral + error * dt;
         double uTry = uNoI + ki * candidate;
-        // Intégration conditionnelle : on n'accumule pas si cela aggrave une saturation
+        // Conditional integration: do not accumulate if it would worsen a saturation
         if (!(saturated && Math.signum(uTry) == Math.signum(error) && Math.abs(uTry) > uMax)) {
             integral = Math.max(-integralLimit, Math.min(integralLimit, candidate));
         }

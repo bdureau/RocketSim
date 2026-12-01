@@ -3,13 +3,13 @@ package fr.rocketsim.core.math;
 import java.util.Arrays;
 
 /**
- * Matrice dense minimaliste (double précision) suffisante pour les solveurs
- * LQR / Riccati de petite dimension (2 à 6 états).
+ * Minimal dense matrix (double precision), sufficient for small
+ * LQR / Riccati solvers (2 to 6 states).
  * <p>
- * Choix d'implémentation : aucune dépendance externe afin que le module
- * rocket-core reste 100 % Java pur et directement portable sous Android.
- * L'API est volontairement proche de EJML SimpleMatrix pour permettre une
- * substitution ultérieure si des systèmes de grande dimension sont nécessaires.
+ * Implementation choice: no external dependency, so that the rocket-core
+ * module stays 100% pure Java and directly portable to Android.
+ * The API is deliberately close to EJML SimpleMatrix to allow a later
+ * substitution if large systems are ever needed.
  */
 public final class Matrix {
     private final int rows, cols;
@@ -95,7 +95,7 @@ public final class Matrix {
         return m;
     }
 
-    /** Extraction d'un bloc [r0, r0+nr) x [c0, c0+nc). */
+    /** Extracts a block [r0, r0+nr) x [c0, c0+nc). */
     public Matrix block(int r0, int c0, int nr, int nc) {
         Matrix m = new Matrix(nr, nc);
         for (int i = 0; i < nr; i++)
@@ -108,7 +108,7 @@ public final class Matrix {
             for (int j = 0; j < b.cols; j++) set(r0 + i, c0 + j, b.get(i, j));
     }
 
-    /** Inversion par Gauss-Jordan avec pivot partiel. */
+    /** Gauss-Jordan inversion with partial pivoting. */
     public Matrix invert() {
         check(rows == cols);
         int n = rows;
@@ -142,7 +142,7 @@ public final class Matrix {
         return inv;
     }
 
-    /** Déterminant par élimination de Gauss. */
+    /** Determinant by Gaussian elimination. */
     public double determinant() {
         check(rows == cols);
         int n = rows;
@@ -165,8 +165,8 @@ public final class Matrix {
     }
 
     /**
-     * Résolution A·X = B. Si A est rectangulaire (sur-déterminée), résolution
-     * au sens des moindres carrés via les équations normales.
+     * Solves A·X = B. If A is rectangular (over-determined), the solution is
+     * computed in the least-squares sense through the normal equations.
      */
     public Matrix solve(Matrix b) {
         if (rows == cols) return invert().mult(b);

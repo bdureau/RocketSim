@@ -4,11 +4,11 @@ import fr.rocketsim.core.math.Quaternion;
 import fr.rocketsim.core.math.Vec3;
 
 /**
- * État instantané émis par le simulateur (patron Observer / MVVM) et consommé
- * indifféremment par l'interface JavaFX, une vue Android ou un export CSV.
- * Objet immuable, sans dépendance graphique.
+ * Instantaneous state emitted by the simulator (Observer / MVVM pattern) and
+ * consumed equally by the JavaFX interface, an Android view or a CSV export.
+ * Immutable object, without any graphics dependency.
  * <p>
- * Repères : inertiel ENU (x Est, y Nord, z Haut) ; corps (x vers l'ogive).
+ * Frames: ENU inertial (x East, y North, z Up); body (x towards the nose).
  */
 public record TelemetryFrame(
         double t,

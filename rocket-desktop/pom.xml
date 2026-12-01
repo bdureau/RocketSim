@@ -17,8 +17,8 @@
             <groupId>fr.rocketsim</groupId>
             <artifactId>rocket-core</artifactId>
         </dependency>
-        <!-- Les artefacts OpenJFX choisissent automatiquement le classifier de la plateforme
-             (win / mac / mac-aarch64 / linux) au moment du build. -->
+        <!-- The OpenJFX artifacts automatically pick the platform classifier
+             (win / mac / mac-aarch64 / linux) at build time. -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
@@ -42,7 +42,7 @@
                     <mainClass>fr.rocketsim.desktop.RocketSimApp</mainClass>
                 </configuration>
             </plugin>
-            <!-- mvn package => jar exécutable autonome (plateforme du build) -->
+            <!-- mvn package => standalone executable jar (build platform) -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>

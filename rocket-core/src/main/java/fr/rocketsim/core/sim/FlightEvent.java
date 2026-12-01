@@ -2,12 +2,12 @@ package fr.rocketsim.core.sim;
 
 import static fr.rocketsim.core.i18n.I18n.tr;
 
-/** Événement de vol horodaté. */
+/** Time-stamped flight event. */
 public record FlightEvent(Type type, double t, double altitude, double speed, String detail) {
     public enum Type {
         IGNITION, LIFTOFF, RAIL_EXIT, MAX_Q, BURNOUT, INSTABILITY, APOGEE, GROUND_HIT, TIMEOUT;
 
-        /** Libellé traduit dans la langue courante. */
+        /** Label translated into the current language. */
         public String label() { return tr("event." + name()); }
     }
 

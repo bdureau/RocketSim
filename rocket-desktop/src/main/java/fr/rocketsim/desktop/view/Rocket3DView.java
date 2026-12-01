@@ -34,19 +34,19 @@ import javafx.scene.transform.Scale;
 import javafx.scene.transform.Translate;
 
 /**
- * Vue 3D interactive : fusée importée orientée par le quaternion simulé,
- * cardan TVC et gouvernes animés, vecteurs Poussée (rouge), Portance au CP
- * (bleu) et Vitesse air (vert). Glisser = orbiter, molette = zoom.
+ * Interactive 3D view: imported rocket oriented by the simulated quaternion,
+ * animated TVC gimbal and fins, Thrust (red), Lift at CP (blue) and
+ * Air velocity (green) vectors. Drag = orbit, wheel = zoom.
  * <p>
- * Repère d'affichage JavaFX (x droite, y bas, z profondeur) ; le repère
- * inertiel ENU est projeté par (E, N, U) → (x, z, -y).
+ * JavaFX display frame (x right, y down, z depth); the ENU inertial frame
+ * is projected as (E, N, U) → (x, z, -y).
  */
 public final class Rocket3DView extends StackPane {
-    private static final double SCALE = 450;       // pixels par mètre
-    private static final double ARROW_W = 0.16;    // échelle transversale des flèches
+    private static final double SCALE = 450;       // pixels per metre
+    private static final double ARROW_W = 0.16;    // transverse scale of the arrows
 
     private final Group world = new Group();
-    private final Group rocketRoot = new Group();     // repère corps
+    private final Group rocketRoot = new Group();     // body frame
     private final Affine rocketPose = new Affine();
     private final Group motorNode = new Group();
     private final Affine motorPose = new Affine();
@@ -74,7 +74,7 @@ public final class Rocket3DView extends StackPane {
         cam.getTransforms().addAll(camYaw, camPitch, camDist);
         cameraRig.getChildren().add(cam);
 
-        // Sol / repères (fixes dans le repère inertiel)
+        // Ground / references (fixed in the inertial frame)
         Group ground = new Group();
         for (int i = -6; i <= 6; i++) {
             Box l1 = new Box(1200, 0.6, 0.6);
@@ -149,7 +149,7 @@ public final class Rocket3DView extends StackPane {
         setMinSize(300, 200);
     }
 
-    /** Construit le modèle 3D à partir de la géométrie importée. */
+    /** Builds the 3D model from the imported geometry. */
     public void setVehicle(Vehicle v) {
         this.vehicle = v;
         rocketRoot.getChildren().clear();
@@ -167,10 +167,10 @@ public final class Rocket3DView extends StackPane {
             }
             rocketRoot.getChildren().add(MeshFactory.revolve(xs, rs, 32, c instanceof NoseCone ? noseColor : bodyColor));
         }
-        // Culot (disque arrière)
+        // Base (aft disc)
         double L = r.getLength(), rAft = r.bodyRadiusAt(L - 1e-6);
         rocketRoot.getChildren().add(MeshFactory.revolve(new double[]{-L, -L}, new double[]{rAft, 0}, 32, Color.gray(0.3)));
-        // Ailerons fixes
+        // Fixed fins
         for (FinSet f : r.getFinSets()) {
             for (int k = 0; k < f.getCount(); k++) {
                 MeshView fin = MeshFactory.finPlate(-f.getXTop(), f.getRootChord(), f.getTipChord(), f.getSweep(),
@@ -179,7 +179,7 @@ public final class Rocket3DView extends StackPane {
                 rocketRoot.getChildren().add(fin);
             }
         }
-        // Moteur (animé autour du pivot)
+        // Motor (animated around the pivot)
         motorAftX = v.getMassModel().getMotorAftX();
         double motorTop = v.getMassModel().getMotorTopX();
         pivotX = v.pivotX();
@@ -190,7 +190,7 @@ public final class Rocket3DView extends StackPane {
                         new double[]{rm * 0.5, rm * 0.85, 0}, 20, Color.web("#37474f")));
         motorNode.getTransforms().setAll(motorPose);
         rocketRoot.getChildren().add(motorNode);
-        // Gouvernes actives
+        // Active fins
         if (v.getMode().hasFins()) {
             var fc = v.getFins();
             double rb = Math.max(r.bodyRadiusAt(fc.leadingEdgeX + 1e-6), r.getReferenceRadius() * 0.5);
@@ -217,7 +217,7 @@ public final class Rocket3DView extends StackPane {
         velArrow.setVisible(false);
     }
 
-    /** Matrice d'affichage : FX = C·R(q)·(p + x_cg·x̂). */
+    /** Display matrix: FX = C·R(q)·(p + x_cg·x̂). */
     private static Affine fxPose(Quaternion q, double xcg) {
         double[] m = q.toMatrix();   // R corps→ENU
         // C : (E, N, U) -> (x, -U→y, N→z)
@@ -231,12 +231,12 @@ public final class Rocket3DView extends StackPane {
         return new Affine(c[0], c[1], c[2], tx, c[3], c[4], c[5], ty, c[6], c[7], c[8], tz);
     }
 
-    /** Met à jour l'attitude, les actionneurs et les vecteurs pour la trame donnée. */
+    /** Updates attitude, actuators and vectors for the given frame. */
     public void show(TelemetryFrame f) {
         if (f == null || vehicle == null) return;
         rocketPose.setToTransform(fxPose(f.attitude(), f.cgX()));
 
-        // Cardan : axe moteur aligné sur la direction de poussée, rotation autour du pivot
+        // Gimbal: motor axis aligned with the thrust direction, rotation about the pivot
         double dp = Math.toRadians(f.tvcPitchDeg()), dy = Math.toRadians(f.tvcYawDeg());
         double ddx = Math.cos(dp) * Math.cos(dy), ddy = -Math.sin(dy), ddz = Math.sin(dp) * Math.cos(dy);
         Affine rot = new Affine();
@@ -247,7 +247,7 @@ public final class Rocket3DView extends StackPane {
         m.append(new Translate(pivotX, 0, 0));
         motorPose.setToTransform(m);
 
-        // Gouvernes : rotation autour de leur axe d'envergure (y local)
+        // Fins: rotation about their span axis (local y)
         for (int i = 0; i < 4; i++) {
             if (finNodes[i] == null) continue;
             Affine a = new Affine();
@@ -258,7 +258,7 @@ public final class Rocket3DView extends StackPane {
         }
 
         double len = vehicle.getRocket().getLength();
-        // Poussée : la flèche se termine à la tuyère
+        // Thrust: the arrow ends at the nozzle
         Vec3 tb = f.thrustBody();
         thrustArrow.setVisible(f.thrust() > 0.01);
         if (f.thrust() > 0.01) {
@@ -266,7 +266,7 @@ public final class Rocket3DView extends StackPane {
             Vec3 d = tb.normalized();
             MeshFactory.alignX(thrustPose, -motorAftX - d.x * l, -d.y * l, -d.z * l, d.x, d.y, d.z, l, ARROW_W);
         }
-        // Portance au CP
+        // Lift at CP
         Vec3 nb = f.aeroNormalBody();
         double nn = nb.norm();
         liftArrow.setVisible(nn > 1e-3);
@@ -274,7 +274,7 @@ public final class Rocket3DView extends StackPane {
             double l = 0.06 + 0.25 * len * Math.min(1, nn / 5);
             MeshFactory.alignX(liftPose, -f.cpX(), 0, 0, nb.x, nb.y, nb.z, l, ARROW_W);
         }
-        // Vitesse air (direction de déplacement relatif), tracée depuis la pointe de l'ogive
+        // Air velocity (relative motion direction), drawn from the nose tip
         Vec3 vb = f.airVelocityBody();
         velArrow.setVisible(vb.norm() > 0.5);
         if (vb.norm() > 0.5) {

@@ -3,8 +3,8 @@ package fr.rocketsim.core.rocket;
 import static fr.rocketsim.core.i18n.I18n.tr;
 
 /**
- * Composant annulaire générique : tube interne, porte-moteur, bague de centrage,
- * cloison (bulkhead, rayon intérieur nul), coupleur, butée moteur, tube de guidage.
+ * Generic ring-shaped component: inner tube, motor mount, centering ring,
+ * bulkhead (zero inner radius), coupler, engine block, launch lug.
  */
 public final class RingComponent extends RocketComponent implements MotorMountable {
     public enum Kind { INNER_TUBE, CENTERING_RING, BULKHEAD, COUPLER, ENGINE_BLOCK, LAUNCH_LUG }

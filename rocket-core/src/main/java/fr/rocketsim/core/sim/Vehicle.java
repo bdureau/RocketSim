@@ -18,9 +18,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Véhicule complet : géométrie + moteur + actionneurs + masses additionnelles.
- * Construit les modèles massique et aérodynamique et fournit la linéarisation
- * de la dynamique angulaire autour d'un point de fonctionnement.
+ * Complete vehicle: geometry + motor + actuators + extra masses.
+ * Builds the mass and aerodynamic models and provides the linearisation of
+ * the angular dynamics around an operating point.
  */
 public final class Vehicle {
     private final Rocket rocket;
@@ -29,9 +29,9 @@ public final class Vehicle {
     private TvcConfig tvc = new TvcConfig();
     private ActiveFinConfig fins = new ActiveFinConfig();
     private final List<RocketComponent> extraMasses = new ArrayList<>();
-    /** Coefficient de couple de roulis parasite (asymétries de fabrication) : M = q·A_ref·d·Cl0. */
+    /** Parasitic roll moment coefficient (manufacturing asymmetries): M = q·A_ref·d·Cl0. */
     private double rollAsymmetryCl0 = 2e-5;
-    /** Couple de roulis moteur (tourbillon du jet, désalignement) : M = F·bras (m). */
+    /** Motor roll moment (exhaust swirl, misalignment): M = F·arm (m). */
     private double motorRollArm = 1e-5;
     private double cdMultiplier = 1.0;
 
@@ -43,7 +43,7 @@ public final class Vehicle {
         this.motor = motor;
     }
 
-    /** (Re)construit les modèles après modification de la configuration. */
+    /** (Re)builds the models after a configuration change. */
     public Vehicle build() {
         List<RocketComponent> extras = new ArrayList<>(extraMasses);
         if (mode.hasFins() && fins.totalMass > 0) {
@@ -67,24 +67,24 @@ public final class Vehicle {
     public void clearExtraMasses() { extraMasses.clear(); }
     public List<RocketComponent> getExtraMasses() { return extraMasses; }
 
-    /** Position absolue du pivot de cardan. */
+    /** Absolute position of the gimbal pivot. */
     public double pivotX() {
         return Double.isNaN(tvc.pivotX) ? massModel.getMotorTopX() : tvc.pivotX;
     }
 
-    /** Bras de levier TVC L_tvc(t) = x_pivot - x_CG(t) (positif si pivot derrière le CG). */
+    /** TVC lever arm L_tvc(t) = x_pivot - x_CG(t) (positive when the pivot is behind the CG). */
     public double tvcLever(double tMotor) {
         return pivotX() - massModel.at(tMotor).cgX();
     }
 
-    /** Point de fonctionnement linéarisé. */
+    /** Linearised operating point. */
     public record OperatingPoint(double t, double velocity, double altitude, double mach, double dynPressure,
                                  double thrust, MassProperties mass, double cpX, double cnAlpha,
                                  double staticMarginCal, double a, double c, double bTvc, double bFin,
                                  double bRoll, double cRoll, double tvcLever, double finLever) { }
 
     /**
-     * Linéarisation θ̈ = a·θ + c·θ̇ + b·δ (tangage) et φ̈ = c_r·φ̇ + b_r·δ_r (roulis).
+     * Linearisation θ̈ = a·θ + c·θ̇ + b·δ (pitch) and φ̈ = c_r·φ̇ + b_r·δ_r (roll).
      */
     public OperatingPoint linearize(double t, double v, double z, Atmosphere atm) {
         Atmosphere.State s = atm.at(z);

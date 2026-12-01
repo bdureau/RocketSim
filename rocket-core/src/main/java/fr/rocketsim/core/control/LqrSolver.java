@@ -5,13 +5,13 @@ import static fr.rocketsim.core.i18n.I18n.tr;
 import fr.rocketsim.core.math.Matrix;
 
 /**
- * Régulateur linéaire quadratique (LQR) continu.
+ * Continuous-time linear quadratic regulator (LQR).
  * <p>
- * Résout l'équation algébrique de Riccati AᵀP + PA - PBR⁻¹BᵀP + Q = 0 par la
- * méthode de la fonction signe matricielle (itération de Newton sur la
- * matrice hamiltonienne, avec mise à l'échelle par le déterminant), robuste
- * pour les petits systèmes et ne nécessitant qu'une inversion de matrice.
- * Gain optimal : K = R⁻¹BᵀP, commande u = -K·x.
+ * Solves the algebraic Riccati equation AᵀP + PA - PBR⁻¹BᵀP + Q = 0 with the
+ * matrix sign function method (Newton iteration on the Hamiltonian matrix,
+ * with determinant scaling), robust for small systems and requiring only a
+ * matrix inversion.
+ * Optimal gain: K = R⁻¹BᵀP, control u = -K·x.
  */
 public final class LqrSolver {
     private LqrSolver() { }
@@ -46,11 +46,11 @@ public final class LqrSolver {
         N.setBlock(0, 0, W11.plus(I));
         N.setBlock(n, 0, W21);
         Matrix P = M.solve(N.scale(-1));
-        // Symétrisation
+        // Symmetrisation
         P = P.plus(P.transpose()).scale(0.5);
         double res = residual(A, G, Q, P);
         if (!Double.isFinite(res) || res > 1e-6 * Math.max(1, Q.normFrobenius())) {
-            // Convention de signe alternative selon la normalisation de sign(H)
+            // Alternative sign convention depending on the normalisation of sign(H)
             Matrix P2 = M.solve(N);
             P2 = P2.plus(P2.transpose()).scale(0.5);
             double res2 = residual(A, G, Q, P2);

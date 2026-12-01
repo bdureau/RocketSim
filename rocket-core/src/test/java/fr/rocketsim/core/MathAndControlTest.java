@@ -27,11 +27,11 @@ class MathAndControlTest {
     @Test
     void quaternionDerivativeIntegratesConstantRate() {
         Quaternion q = Quaternion.IDENTITY;
-        Vec3 w = new Vec3(0, Math.PI / 2, 0); // 90°/s autour de y
+        Vec3 w = new Vec3(0, Math.PI / 2, 0); // 90°/s about y
         double dt = 1e-4;
         for (int i = 0; i < 10000; i++) q = q.add(q.derivative(w).scale(dt)).normalized();
         Vec3 x = q.rotate(Vec3.X);
-        // Rotation de +90° autour de y : x -> -z
+        // Rotation of +90° about y: x -> -z
         assertEquals(-1, x.z, 1e-3);
     }
 
@@ -61,7 +61,7 @@ class MathAndControlTest {
         Matrix B = Matrix.column(0, 0, b);
         Matrix K = LqrSolver.gain(A, B, Matrix.diag(100, 400, 4), Matrix.diag(50));
         double ki = K.get(0, 0), kp = K.get(0, 1), kd = K.get(0, 2);
-        // Routh-Hurwitz sur s³ + (bKd - c)s² + (bKp - a)s + bKi
+        // Routh-Hurwitz on s³ + (bKd - c)s² + (bKp - a)s + bKi
         double a1 = b * kd - c, a2 = b * kp - a, a3 = b * ki;
         assertTrue(a1 > 0 && a2 > 0 && a3 > 0 && a1 * a2 > a3);
     }

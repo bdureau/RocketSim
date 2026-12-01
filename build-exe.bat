@@ -1,21 +1,21 @@
 @echo off
 setlocal EnableExtensions EnableDelayedExpansion
 rem ===========================================================================
-rem  build-exe.bat - Cree RocketSim.exe (Windows) avec jpackage (JDK 17+)
+rem  build-exe.bat - Builds RocketSim.exe (Windows) with jpackage (JDK 17+)
 rem
-rem  Usage :
-rem     build-exe.bat              -> dist\RocketSim\RocketSim.exe  (dossier portable, aucun prerequis)
-rem     build-exe.bat installer    -> dist\RocketSim-1.0.0.exe      (installeur, necessite WiX Toolset)
-rem     build-exe.bat skiptests    -> comme le premier, sans lancer les tests Maven
+rem  Usage:
+rem     build-exe.bat              -> dist\RocketSim\RocketSim.exe  (portable folder, no prerequisite)
+rem     build-exe.bat installer    -> dist\RocketSim-1.0.0.exe      (installer, requires WiX Toolset)
+rem     build-exe.bat skiptests    -> same as the first one, without running the Maven tests
 rem
-rem  Deux facons de compiler (detection automatique) :
-rem   A) Variable JAVAFX_JMODS definie (recommande, ne requiert PAS Maven) :
+rem  Two ways to compile (automatic detection):
+rem   A) JAVAFX_JMODS variable defined (recommended, does NOT require Maven):
 rem        set JAVAFX_JMODS=C:\javafx-jmods-21.0.5
-rem      (telecharger "JavaFX Windows jmods" sur https://gluonhq.com/products/javafx/)
-rem      JavaFX est alors integre proprement au runtime Java embarque.
-rem   B) Sinon Maven (mvn dans le PATH) : utilise le jar autonome rocketsim-desktop.jar.
+rem      (download "JavaFX Windows jmods" from https://gluonhq.com/products/javafx/)
+rem      JavaFX is then cleanly linked into the embedded Java runtime.
+rem   B) Otherwise Maven (mvn in the PATH): uses the standalone rocketsim-desktop.jar.
 rem
-rem  Le resultat embarque son propre Java : l'utilisateur final n'installe rien.
+rem  The result embeds its own Java: the end user installs nothing.
 rem ===========================================================================
 
 set APP_NAME=RocketSim
@@ -39,7 +39,7 @@ for %%A in (%*) do (
 )
 
 echo.
-echo ==== RocketSim : creation de l'executable Windows ====
+echo ==== RocketSim: building the Windows executable ====
 echo.
 
 rem ---------------------------------------------------------------- 1. JDK
@@ -54,14 +54,14 @@ echo [OK] jpackage version !JPKG_VER!
 for /f "tokens=1 delims=." %%M in ("!JPKG_VER!") do set JDK_MAJOR=%%M
 if !JDK_MAJOR! LSS 17 goto :err_jdk
 
-rem ---------------------------------------------------------------- 2. Nettoyage
+rem ---------------------------------------------------------------- 2. Clean-up
 if exist "%DIST%\%APP_NAME%" rmdir /s /q "%DIST%\%APP_NAME%"
 if exist "%WORK%" rmdir /s /q "%WORK%"
 mkdir "%INPUT%" || goto :err_generic
 
-rem Modules Java necessaires au runtime embarque
-rem  jdk.crypto.ec  : TLS vers thrustcurve.org (fusionne dans java.base a partir du JDK 22)
-rem  jdk.localedata : formats francais (virgule decimale)
+rem Java modules required in the embedded runtime
+rem  jdk.crypto.ec  : TLS to thrustcurve.org (merged into java.base from JDK 22)
+rem  jdk.localedata : localised number formats (decimal comma)
 set JMODS=java.base,java.desktop,java.xml,java.logging,java.naming,java.net.http,jdk.unsupported,jdk.localedata,jdk.charsets
 java --list-modules 2>nul | findstr /B /C:"jdk.crypto.ec" >nul && set JMODS=!JMODS!,jdk.crypto.ec
 
@@ -73,10 +73,10 @@ goto :build_maven
 rem ---------------------------------------------------------------- 3A. javac + jmods JavaFX
 :build_jmods
 if not exist "%JAVAFX_JMODS%\javafx.controls.jmod" goto :err_jmods
-echo [..] Compilation javac avec JavaFX jmods : %JAVAFX_JMODS%
+echo [..] Compiling with javac and the JavaFX jmods: %JAVAFX_JMODS%
 set CLASSES=%WORK%\classes
 mkdir "%CLASSES%"
-rem Fichier d'arguments javac : chemins entre guillemets, separateurs "/" (espaces dans le chemin acceptes)
+rem javac argument file: quoted paths, "/" separators (spaces in the path are allowed)
 (
     for /r "%ROOT%\rocket-core\src\main\java" %%F in (*.java) do (set "P=%%~fF" & echo "!P:\=/!")
     for /r "%ROOT%\rocket-desktop\src\main\java" %%F in (*.java) do (set "P=%%~fF" & echo "!P:\=/!")
@@ -91,9 +91,9 @@ set MAIN_JAR=rocketsim.jar
 set JP_MODULES=--module-path "%JAVAFX_JMODS%" --add-modules !JMODS!,javafx.controls,javafx.graphics,javafx.base
 goto :package
 
-rem ---------------------------------------------------------------- 3B. Maven (jar autonome)
+rem ---------------------------------------------------------------- 3B. Maven (standalone jar)
 :build_maven
-echo [..] Compilation Maven (mvn package %SKIP_TESTS%)
+echo [..] Maven build (mvn package %SKIP_TESTS%)
 call mvn -q -B %SKIP_TESTS% package
 if errorlevel 1 goto :err_compile
 if not exist "%ROOT%\rocket-desktop\target\rocketsim-desktop.jar" goto :err_compile
@@ -104,7 +104,7 @@ goto :package
 
 rem ---------------------------------------------------------------- 4. jpackage
 :package
-rem Lanceur console supplementaire : RocketSim-CLI.exe (ligne de commande)
+rem Additional console launcher: RocketSim-CLI.exe (command line)
 (
     echo main-class=%CLI_CLASS%
     echo win-console=true
@@ -138,62 +138,62 @@ jpackage --type %PKG_TYPE% ^
     --dest "%DIST%"
 if errorlevel 1 goto :err_package
 
-rem Exemples livres a cote de l'application portable
+rem Examples shipped next to the portable application
 if /I "%PKG_TYPE%"=="app-image" (
     xcopy /e /i /q /y "%ROOT%\examples" "%DIST%\%APP_NAME%\examples" >nul
 )
 rmdir /s /q "%WORK%" 2>nul
 
 echo.
-echo ==== Termine ====
+echo ==== Done ====
 if /I "%PKG_TYPE%"=="exe" (
-    echo Installeur : %DIST%\%APP_NAME%-%APP_VERSION%.exe
+    echo Installer   : %DIST%\%APP_NAME%-%APP_VERSION%.exe
 ) else (
     echo Application : %DIST%\%APP_NAME%\%APP_NAME%.exe
     echo Console     : %DIST%\%APP_NAME%\%APP_NAME%-CLI.exe --help
-    echo Le dossier %DIST%\%APP_NAME% est portable : zippez-le et copiez-le sur n'importe quel PC Windows 64 bits.
+    echo The folder %DIST%\%APP_NAME% is portable: zip it and copy it to any 64-bit Windows PC.
 )
 echo.
 endlocal
 exit /b 0
 
-rem ---------------------------------------------------------------- utilitaires
+rem ---------------------------------------------------------------- helpers
 :check_wix
-rem JDK 17-23 : WiX 3 (candle.exe / light.exe) ; JDK 24+ : WiX 4/5 (wix.exe) ou WiX 3
+rem JDK 17-23: WiX 3 (candle.exe / light.exe); JDK 24+: WiX 4/5 (wix.exe) or WiX 3
 where candle >nul 2>nul && exit /b 0
 where wix >nul 2>nul && exit /b 0
 if exist "%WIX%bin\candle.exe" ( set "PATH=%WIX%bin;%PATH%" & exit /b 0 )
 exit /b 1
 
 :err_jdk
-echo [ERREUR] JDK 17 ou plus recent introuvable (jpackage absent).
-echo          Installez par exemple Eclipse Temurin 21 : https://adoptium.net
-echo          puis definissez JAVA_HOME ou ajoutez %%JAVA_HOME%%\bin au PATH.
+echo [ERROR] JDK 17 or later not found (jpackage missing).
+echo         Install for example Eclipse Temurin 21: https://adoptium.net
+echo         then set JAVA_HOME or add %%JAVA_HOME%%\bin to the PATH.
 goto :fail
 :err_nobuild
-echo [ERREUR] Ni JAVAFX_JMODS ni Maven ne sont disponibles.
-echo          Option 1 : telechargez "JavaFX Windows jmods" (21.x) sur https://gluonhq.com/products/javafx/
-echo                     puis : set JAVAFX_JMODS=C:\chemin\javafx-jmods-21.0.5
-echo          Option 2 : installez Maven (https://maven.apache.org) et ajoutez mvn au PATH.
+echo [ERROR] Neither JAVAFX_JMODS nor Maven is available.
+echo         Option 1: download "JavaFX Windows jmods" (21.x) from https://gluonhq.com/products/javafx/
+echo                   then: set JAVAFX_JMODS=C:\path\javafx-jmods-21.0.5
+echo         Option 2: install Maven (https://maven.apache.org) and add mvn to the PATH.
 goto :fail
 :err_jmods
-echo [ERREUR] %JAVAFX_JMODS%\javafx.controls.jmod introuvable.
-echo          JAVAFX_JMODS doit pointer vers le dossier des fichiers .jmod (pas le SDK).
+echo [ERROR] %JAVAFX_JMODS%\javafx.controls.jmod not found.
+echo         JAVAFX_JMODS must point to the folder of the .jmod files (not the SDK).
 goto :fail
 :err_compile
-echo [ERREUR] La compilation a echoue (voir messages ci-dessus).
+echo [ERROR] Compilation failed (see the messages above).
 goto :fail
 :err_wix
-echo [ERREUR] WiX Toolset introuvable : necessaire uniquement pour "installer".
-echo          JDK 17 a 23 : WiX 3.14 (https://github.com/wixtoolset/wix3/releases)
-echo          JDK 24+     : WiX 3.14 ou WiX 4/5 (dotnet tool install --global wix)
-echo          Sans WiX, lancez simplement build-exe.bat (version portable).
+echo [ERROR] WiX Toolset not found: only needed for "installer".
+echo         JDK 17 to 23: WiX 3.14 (https://github.com/wixtoolset/wix3/releases)
+echo         JDK 24+     : WiX 3.14 or WiX 4/5 (dotnet tool install --global wix)
+echo         Without WiX, simply run build-exe.bat (portable version).
 goto :fail
 :err_package
-echo [ERREUR] jpackage a echoue.
+echo [ERROR] jpackage failed.
 goto :fail
 :err_generic
-echo [ERREUR] Impossible de creer %WORK%.
+echo [ERROR] Cannot create %WORK%.
 goto :fail
 :fail
 echo.

@@ -1,12 +1,12 @@
 package fr.rocketsim.core.control;
 
 /**
- * Point de séquencement de gains : modèle linéarisé θ̈ = a·θ + c·θ̇ + b·δ au
- * point de fonctionnement et gains PID équivalents.
+ * Gain scheduling point: linearised model θ̈ = a·θ + c·θ̇ + b·δ at the
+ * operating point and equivalent PID gains.
  * <p>
- * Unités des gains : δ (rad) par rad d'erreur pour Kp, par rad·s pour Ki,
- * par rad/s pour Kd. Comme ce sont des rapports d'angles, les mêmes valeurs
- * s'appliquent si erreur et commande sont exprimées en degrés.
+ * Gain units: δ (rad) per rad of error for Kp, per rad·s for Ki,
+ * per rad/s for Kd. As these are angle ratios, the same values apply
+ * when error and command are expressed in degrees.
  */
 public record GainPoint(
         double t, double velocity, double altitude, double mach, double dynPressure,
@@ -16,7 +16,7 @@ public record GainPoint(
         double naturalFreq, double damping, double phaseMarginDeg, double gainMarginDb, double delayMarginMs,
         boolean controllable, boolean rollControllable, boolean closedLoopStable, String note) {
 
-    /** Interpolation linéaire des gains entre deux points. */
+    /** Linear interpolation of the gains between two points. */
     public static GainPoint lerp(GainPoint p, GainPoint q, double u) {
         u = Math.max(0, Math.min(1, u));
         return new GainPoint(

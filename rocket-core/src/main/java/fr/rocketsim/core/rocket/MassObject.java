@@ -1,8 +1,8 @@
 package fr.rocketsim.core.rocket;
 
 /**
- * Masse ponctuelle / cylindrique : composant de masse, avionique, parachute,
- * sangle, banderole, cardan TVC, servos, batterie...
+ * Point / cylindrical mass: mass component, avionics, parachute,
+ * shock cord, streamer, TVC gimbal, servos, battery...
  */
 public final class MassObject extends RocketComponent {
     private double mass;

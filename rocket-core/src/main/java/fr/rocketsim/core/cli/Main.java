@@ -30,10 +30,10 @@ import fr.rocketsim.core.i18n.I18n;
 import static fr.rocketsim.core.i18n.I18n.tr;
 
 /**
- * Interface en ligne de commande (étape 1 de la feuille de route + pipeline complet).
+ * Command-line interface (milestone 1 of the roadmap + complete pipeline).
  * <pre>
- * java -jar rocket-core.jar --rocket fusee.ork --motor F10 --mode TVC \
- *      --wind 3 --export-h gains.h --export-json gains.json --csv vol.csv
+ * java -jar rocket-core.jar --rocket rocket.ork --motor F10 --mode TVC \
+ *      --wind 3 --export-h gains.h --export-json gains.json --csv flight.csv
  * </pre>
  */
 public final class Main {
@@ -41,7 +41,7 @@ public final class Main {
     public static void main(String[] args) throws Exception {
         PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
         Map<String, String> a = parseArgs(args);
-        // Langue : --lang en|fr|es|de|it (défaut : langue du système)
+        // Language: --lang en|fr|es|de|it (default: system language)
         if (a.containsKey("lang")) I18n.setLocale(new Locale(a.get("lang")));
         if (a.containsKey("help") || a.containsKey("h")) {
             usage(out);
@@ -53,11 +53,11 @@ public final class Main {
             return;
         }
 
-        // ---------------- fusée
+        // ---------------- rocket
         Rocket rocket = a.containsKey("rocket") ? RocketLoader.load(new File(a.get("rocket"))) : DemoRockets.tvcNoFins();
         p.setRocket(rocket);
 
-        // ---------------- moteur
+        // ---------------- motor
         String motorArg = a.getOrDefault("motor", rocket.getMotorDesignationHint() != null
                 ? rocket.getMotorDesignationHint() : "F10");
         Motor motor;
@@ -67,7 +67,7 @@ public final class Main {
                 .orElseThrow(() -> new IllegalArgumentException(tr("cli.motorNotFound", motorArg)));
         p.setMotor(motor);
 
-        // ---------------- actionneurs et environnement
+        // ---------------- actuators and environment
         p.setMode(ControlMode.valueOf(a.getOrDefault("mode", "TVC").toUpperCase(Locale.ROOT)));
         p.getTvc().maxDeflectionDeg = d(a, "tvc-max", p.getTvc().maxDeflectionDeg);
         p.getTvc().slewRateDegS = d(a, "slew", p.getTvc().slewRateDegS);
@@ -91,7 +91,7 @@ public final class Main {
             p.getTunerConfig().method = TunerConfig.Method.POLE_PLACEMENT;
         p.setRollAsymmetryCl0(d(a, "roll-asym", p.getRollAsymmetryCl0()));
         if (a.containsKey("mass")) {
-            // --mass 0.1@0.12[,0.05@0.4] : masses additionnelles (kg @ position m depuis la pointe)
+            // --mass 0.1@0.12[,0.05@0.4]: extra masses (kg @ position in m from the nose tip)
             for (String part : a.get("mass").split(",")) {
                 String[] kv = part.split("@");
                 p.addExtraMass(tr("cli.extraMass"), Double.parseDouble(kv[0]), Double.parseDouble(kv[1]), 0.02);
@@ -99,7 +99,7 @@ public final class Main {
         }
         p.invalidate();
 
-        // ---------------- Étape 1 : affichage console
+        // ---------------- Milestone 1: console output
         Vehicle v = p.buildVehicle();
         out.println("═══════════════════════════════════════════════════════════════════");
         out.println(" " + tr("cli.banner"));

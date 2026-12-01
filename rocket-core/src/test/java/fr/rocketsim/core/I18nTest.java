@@ -28,9 +28,9 @@ class I18nTest {
         assertTrue(ref.size() > 200);
         for (Locale l : I18n.SUPPORTED) {
             ResourceBundle b = ResourceBundle.getBundle("fr.rocketsim.core.i18n.messages", l, noFallback);
-            assertEquals(ref, b.keySet(), "clés différentes pour " + l);
+            assertEquals(ref, b.keySet(), "different keys for " + l);
             if (!l.getLanguage().equals("en"))
-                assertEquals(l.getLanguage(), b.getLocale().getLanguage(), "bundle propre absent pour " + l);
+                assertEquals(l.getLanguage(), b.getLocale().getLanguage(), "own bundle missing for " + l);
         }
     }
 

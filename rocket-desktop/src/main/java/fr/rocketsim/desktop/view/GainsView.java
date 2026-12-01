@@ -17,7 +17,7 @@ import javafx.geometry.Orientation;
 import java.util.Locale;
 import java.util.function.Function;
 
-/** Table de séquencement des gains + courbes Kp/Ki/Kd et a/b. */
+/** Gain schedule table + Kp/Ki/Kd and a/b curves. */
 public final class GainsView extends SplitPane {
     private final TableView<GainPoint> table = new TableView<>();
     private final LineChart<Number, Number> gainChart, plantChart;

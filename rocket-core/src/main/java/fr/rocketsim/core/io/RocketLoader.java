@@ -10,7 +10,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Locale;
 
-/** Point d'entrée unique d'import de fusée (.ork / .rkt). */
+/** Single entry point for rocket import (.ork / .rkt). */
 public final class RocketLoader {
     private RocketLoader() { }
 

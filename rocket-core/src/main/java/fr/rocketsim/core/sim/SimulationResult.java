@@ -5,7 +5,7 @@ import static fr.rocketsim.core.i18n.I18n.tr;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Synthèse d'une simulation. */
+/** Summary of a simulation. */
 public final class SimulationResult {
     public final List<TelemetryFrame> frames = new ArrayList<>();
     public final List<FlightEvent> events = new ArrayList<>();
@@ -15,7 +15,7 @@ public final class SimulationResult {
     public double maxSpeed, maxMach, maxQ, maxAcceleration;
     public double railExitSpeed = Double.NaN;
     public double burnoutTime = Double.NaN, burnoutAltitude = Double.NaN, burnoutSpeed = Double.NaN;
-    /** Instant et altitude de perte de stabilité (NaN si aucune). */
+    /** Time and altitude of the loss of stability (NaN if none). */
     public double instabilityTime = Double.NaN, instabilityAltitude = Double.NaN;
     public String instabilityCause;
     public double maxTiltPoweredDeg;

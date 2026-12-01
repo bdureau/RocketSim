@@ -11,15 +11,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Parseur du format RASP (.eng).
+ * Parser for the RASP format (.eng).
  * <pre>
- * ; commentaire
+ * ; comment
  * F10 29 93 4-6-8 0.0407 0.0829 AeroTech
  *    0.026 26.24
  *    ...
  * ;
  * </pre>
- * Diamètre et longueur en mm, masses en kg. Un fichier peut contenir plusieurs moteurs.
+ * Diameter and length in mm, masses in kg. A file may contain several motors.
  */
 public final class EngParser {
 
@@ -49,7 +49,7 @@ public final class EngParser {
                 if (tok.length < 7) throw new IOException(tr("err.raspHeader", line));
                 header = tok;
             } else {
-                // Nouvel en-tête (le précédent moteur est terminé) ?
+                // New header (the previous motor is finished)?
                 if (tok.length >= 7 && !isNumber(tok[0])) {
                     if (!pts.isEmpty()) motors.add(build(header, pts, sourceName));
                     header = tok;
@@ -76,7 +76,7 @@ public final class EngParser {
     }
 
     private static Motor build(String[] h, List<double[]> pts, String src) {
-        // Suppression des points dupliqués ou non croissants
+        // Remove duplicated or non-increasing points
         List<double[]> clean = new ArrayList<>();
         for (double[] p : pts) {
             if (clean.isEmpty() || p[0] > clean.get(clean.size() - 1)[0]) clean.add(p);
@@ -98,7 +98,7 @@ public final class EngParser {
         return new Motor(mfg.toString(), designation, dia, len, prop, tot, delays, t, f, null, false, src);
     }
 
-    /** Sérialisation au format RASP (export / cache local). */
+    /** Serialisation to the RASP format (export / local cache). */
     public static String toEng(Motor m) {
         StringBuilder sb = new StringBuilder();
         sb.append("; ").append(m.getDisplayName()).append(" - exported by RocketSim\n");

@@ -13,15 +13,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Synthèse automatique de l'asservissement avec séquencement de gains.
+ * Automatic control synthesis with gain scheduling.
  * <ol>
- *   <li>Trajectoire nominale verticale (1-DDL, RK4) : v(t), z(t), q(t), Mach(t).</li>
- *   <li>À chaque point : linéarisation θ̈ = aθ + cθ̇ + bδ (a &gt; 0 = pendule inversé,
- *       CP devant le CG), b = F·L_tvc/I_yy (TVC) et/ou 2·q·A·C_δ·L_fin/I_yy (gouvernes).</li>
- *   <li>Synthèse LQR sur l'état [∫θ, θ, θ̇] (ou placement de pôles) → K = [Ki, Kp, Kd].</li>
- *   <li>Vérification avec latence (Padé 2) + servo du 1er ordre ; si les marges sont
- *       insuffisantes, la pondération de commande R est augmentée (gains plus doux).</li>
- *   <li>Roulis : LQR sur [φ, φ̇] si des gouvernes sont disponibles ; sinon avertissement.</li>
+ *   <li>Nominal vertical trajectory (1-DOF, RK4): v(t), z(t), q(t), Mach(t).</li>
+ *   <li>At each point: linearisation θ̈ = aθ + cθ̇ + bδ (a &gt; 0 = inverted pendulum,
+ *       CP ahead of CG), b = F·L_tvc/I_yy (TVC) and/or 2·q·A·C_δ·L_fin/I_yy (fins).</li>
+ *   <li>LQR synthesis on the state [∫θ, θ, θ̇] (or pole placement) → K = [Ki, Kp, Kd].</li>
+ *   <li>Check with latency (Padé 2) + first-order servo; if the margins are
+ *       insufficient, the control weight R is increased (softer gains).</li>
+ *   <li>Roll: LQR on [φ, φ̇] when fins are available; otherwise a warning.</li>
  * </ol>
  */
 public final class AutoTuner {
@@ -37,7 +37,7 @@ public final class AutoTuner {
         this.atm = new Atmosphere(sim.siteAltitude, sim.temperatureOffsetK);
     }
 
-    /** Résultat de la synthèse. */
+    /** Result of the synthesis. */
     public record Result(GainSchedule schedule, List<String> warnings, double burnoutTime,
                          double lastControllableTime, double nominalApogee, double nominalApogeeTime,
                          double[] nomT, double[] nomZ, double[] nomV) { }
@@ -53,7 +53,7 @@ public final class AutoTuner {
         double apogee = 0, tApogee = 0;
         for (double[] p : nominal) if (p[1] > apogee) { apogee = p[1]; tApogee = p[0]; }
 
-        // ---------------- 2-4. points de séquencement
+        // ---------------- 2-4. scheduling points
         List<GainPoint> points = new ArrayList<>();
         double ctrlDelay = 0.5 / sim.controlRateHz;
         double nextSample = 0;
@@ -61,7 +61,7 @@ public final class AutoTuner {
         double rollAngle = 0, rollRate = 0, prevT = 0;
         for (double[] p : nominal) {
             double t = p[0];
-            // intégration grossière de la dérive de roulis (TVC seul) le long de la trajectoire nominale
+            // coarse integration of the roll drift (TVC only) along the nominal trajectory
             Vehicle.OperatingPoint op0 = vehicle.linearize(t, p[2], p[1], atm);
             double dtr = t - prevT;
             prevT = t;
@@ -83,7 +83,7 @@ public final class AutoTuner {
                         t, Math.toDegrees(rollAngle), Math.toDegrees(rollRate)));
             }
         }
-        // Point exactement au burnout (discontinuité de b)
+        // Point exactly at burnout (discontinuity of b)
         GainSchedule sched = new GainSchedule(points);
         sched.setIndex(sim.scheduleByVelocity ? GainSchedule.Index.VELOCITY : GainSchedule.Index.TIME);
 
@@ -166,13 +166,13 @@ public final class AutoTuner {
             ki = best[1];
             kd = best[2];
             la = LoopAnalysis.analyze(a, b, c, kp, ki, kd, tau, servoT);
-            // Pulsation / amortissement dominants de la boucle idéale : s³ + (bKd - c)s² + (bKp - a)s + bKi
+            // Dominant frequency / damping of the ideal loop: s³ + (bKd - c)s² + (bKp - a)s + bKi
             double a1 = b * kd - c, a2 = b * kp - a;
             wn = Math.sqrt(Math.max(a2, 0));
             zeta = wn > 0 ? a1 / (2 * wn) : 0;
             note = la.stable ? (la.phaseMarginDeg >= cfg.targetPhaseMarginDeg ? tr("note.ok") : tr("note.lowPm"))
                     : tr("note.unstableLatency");
-            // Gains "au mieux" conservés : le régulateur continue d'agir mais la tenue n'est pas garantie
+            // "Best effort" gains kept: the controller keeps acting but attitude holding is not guaranteed
             if (!controllable) note = tr("note.limitedAuthority", note);
         }
 
@@ -211,11 +211,11 @@ public final class AutoTuner {
     }
 
     /**
-     * LQR sur [∫θ, θ, θ̇]. La pondération de commande R est balayée sur 6 décades
-     * autour de la règle de Bryson : pour un système instable avec retard il existe
-     * une bande de gains admissible (trop faible : la fusée diverge ; trop fort :
-     * la latence déstabilise). On retient le réglage qui atteint les marges visées
-     * en restant le plus proche de Bryson, sinon celui qui maximise la marge de phase.
+     * LQR on [∫θ, θ, θ̇]. The control weight R is swept over 6 decades around
+     * Bryson's rule: for an unstable system with delay there is an admissible
+     * band of gains (too low: the rocket diverges; too high: the latency
+     * destabilises it). The setting that reaches the target margins while staying
+     * closest to Bryson is kept, otherwise the one with the largest phase margin.
      */
     private double[] lqrIterate(double a, double b, double c, double tau, double servoT, double umaxDeg) {
         Matrix A = new Matrix(new double[][]{{0, 1, 0}, {0, 0, 1}, {0, a, c}});
@@ -228,7 +228,7 @@ public final class AutoTuner {
         double bestScore = Double.NEGATIVE_INFINITY, bestOkDist = Double.MAX_VALUE;
         int n = Math.max(cfg.maxIterations, 10);
         for (int it = 0; it <= n; it++) {
-            double logS = -3 + 6.0 * it / n;           // rScale de 1e-3 à 1e3
+            double logS = -3 + 6.0 * it / n;           // rScale from 1e-3 to 1e3
             double rScale = Math.pow(10, logS);
             double[] k;
             try {
@@ -248,7 +248,7 @@ public final class AutoTuner {
         return best != null ? best : polePlacementIterate(a, b, c, tau, servoT);
     }
 
-    /** Placement de pôles analytique : balayage de la pulsation de boucle fermée. */
+    /** Analytical pole placement: sweep of the closed-loop frequency. */
     private double[] polePlacementIterate(double a, double b, double c, double tau, double servoT) {
         double wMin = 0.8 * Math.sqrt(Math.max(a, 0)) + 0.5;
         double wMax = Math.max(wMin * 1.5, 1 / (1.5 * (tau + servoT + 1e-3)));
@@ -274,7 +274,7 @@ public final class AutoTuner {
         return bestOk != null ? bestOk : best;
     }
 
-    /** Trajectoire verticale nominale {t, z, v} (RK4, pas 5 ms) jusqu'à l'apogée. */
+    /** Nominal vertical trajectory {t, z, v} (RK4, 5 ms step) up to apogee. */
     private List<double[]> nominalTrajectory() {
         Motor motor = vehicle.getMotor();
         double dt = 0.005;

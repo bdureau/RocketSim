@@ -7,9 +7,9 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Lecteur / écrivain JSON minimal (RFC 8259) sans dépendance.
- * Objets -> {@link LinkedHashMap}, tableaux -> {@link ArrayList},
- * nombres -> {@link Double}, booléens, null, chaînes.
+ * Minimal dependency-free JSON reader / writer (RFC 8259).
+ * Objects -> {@link LinkedHashMap}, arrays -> {@link ArrayList},
+ * numbers -> {@link Double}, booleans, null, strings.
  */
 public final class MiniJson {
     private final String s;
@@ -112,7 +112,7 @@ public final class MiniJson {
         return Double.parseDouble(s.substring(st, i));
     }
 
-    // ------------------------------------------------------------------ écriture
+    // ------------------------------------------------------------------ writing
 
     public static String write(Object o) {
         StringBuilder sb = new StringBuilder();

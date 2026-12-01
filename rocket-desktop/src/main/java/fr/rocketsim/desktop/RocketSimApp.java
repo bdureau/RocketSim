@@ -13,13 +13,13 @@ import java.util.prefs.Preferences;
 import static fr.rocketsim.core.i18n.I18n.tr;
 
 /**
- * Application JavaFX : simulateur 6-DDL TVC / gouvernes actives.
+ * JavaFX application: 6-DOF TVC / active fin simulator.
  * <p>
- * Langue : au premier lancement, celle du PC (anglais si elle n'est pas prise en charge).
- * Le choix fait dans la configuration est mémorisé (java.util.prefs) et appliqué
- * immédiatement en reconstruisant l'interface ; les réglages sont conservés et
- * les résultats sont recalculés dans la nouvelle langue.
- * Option de lancement : {@code -Drocketsim.lang=en|fr|es|de|it}.
+ * Language: on first start, the language of the computer (English if it is not supported).
+ * The choice made in the configuration is stored (java.util.prefs) and applied
+ * immediately by rebuilding the interface; settings are kept and results are
+ * recomputed in the new language.
+ * Launch option: {@code -Drocketsim.lang=en|fr|es|de|it}.
  */
 public final class RocketSimApp extends Application {
     private static final String PREF_LANG = "language";
@@ -41,11 +41,11 @@ public final class RocketSimApp extends Application {
         stage.setScene(scene);
         stage.show();
         vm.loadDemo();
-        // Options de démonstration : -Drocketsim.autorun=true lance directement la simulation
+        // Demo options: -Drocketsim.autorun=true starts the simulation directly
         if (Boolean.getBoolean("rocketsim.autorun")) vm.runSimulation();
     }
 
-    /** Installe une vue neuve liée au ViewModel et écoute les changements de langue. */
+    /** Installs a fresh view bound to the ViewModel and listens for language changes. */
     private void install(MainViewModel vm) {
         stage.setTitle(tr("ui.app.title"));
         scene.setRoot(new MainView(vm, stage));

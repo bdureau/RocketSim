@@ -39,9 +39,9 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * ViewModel (MVVM) : expose l'état du projet sous forme de propriétés JavaFX
- * observables. Le moteur de calcul (rocket-core) ne connaît pas JavaFX : il émet
- * des {@link TelemetryFrame} que ce ViewModel relaie sur le thread graphique.
+ * ViewModel (MVVM): exposes the project state as observable JavaFX properties.
+ * The computation engine (rocket-core) knows nothing about JavaFX: it emits
+ * {@link TelemetryFrame} objects that this ViewModel relays to the UI thread.
  */
 public final class MainViewModel {
     private final RocketSimProject project = new RocketSimProject();
@@ -51,34 +51,34 @@ public final class MainViewModel {
     public final ObservableList<Motor> motors = FXCollections.observableArrayList();
     public final ObjectProperty<AutoTuner.Result> tuning = new SimpleObjectProperty<>();
     public final ObjectProperty<SimulationResult> result = new SimpleObjectProperty<>();
-    /** Télémétrie complète du dernier vol (remplie à la fin de la simulation). */
+    /** Complete telemetry of the last flight (filled at the end of the simulation). */
     public final ObservableList<TelemetryFrame> frames = FXCollections.observableArrayList();
-    /** Dernière trame reçue en direct pendant le calcul. */
+    /** Last frame received live during the computation. */
     public final ObjectProperty<TelemetryFrame> liveFrame = new SimpleObjectProperty<>();
     public final IntegerIndex playhead = new IntegerIndex();
-    public final StringProperty status = new SimpleStringProperty("Prêt");
+    public final StringProperty status = new SimpleStringProperty("");
     public final StringProperty rocketInfo = new SimpleStringProperty("");
     public final StringProperty report = new SimpleStringProperty("");
     public final BooleanProperty busy = new SimpleBooleanProperty(false);
     public final DoubleProperty progress = new SimpleDoubleProperty(0);
     /**
-     * Langue demandée par l'utilisateur : "auto" (langue du PC) ou code ISO (en, fr, es, de, it).
-     * L'application écoute cette propriété pour reconstruire l'interface.
+     * Language requested by the user: "auto" (language of the computer) or ISO code (en, fr, es, de, it).
+     * The application listens to this property to rebuild the interface.
      */
     public final StringProperty languageChoice = new SimpleStringProperty("auto");
 
     private volatile SixDofSimulator running;
-    /** true tant que la fusée affichée est la fusée de démonstration (renommée au changement de langue). */
+    /** true while the displayed rocket is the demonstration rocket (renamed on language change). */
     private boolean demoLoaded;
 
     public MainViewModel() {
         motors.setAll(project.getMotorDatabase().getAll());
-        project.getSimConfig().windSpeed = 2.0;   // valeur par défaut de l'interface
+        project.getSimConfig().windSpeed = 2.0;   // default value of the interface
     }
 
     /**
-     * Reprise de l'état d'un ViewModel existant après un changement de langue :
-     * mêmes réglages, résultats recalculés pour être affichés dans la nouvelle langue.
+     * Restores the state of an existing ViewModel after a language change:
+     * same settings, results recomputed to be displayed in the new language.
      */
     public static MainViewModel after(MainViewModel old) {
         MainViewModel vm = new MainViewModel();
@@ -132,7 +132,7 @@ public final class MainViewModel {
 
     private void setRocket(Rocket r) {
         project.setRocket(r);
-        // Gouvernes par défaut : 6 cm avant l'arrière de la fusée
+        // Default fins: 6 cm ahead of the aft end of the rocket
         project.getFins().leadingEdgeX = Math.max(0.05, r.getLength() - 0.06);
         rocket.set(r);
         clearResults();
@@ -162,7 +162,7 @@ public final class MainViewModel {
         }
     }
 
-    /** Recherche thrustcurve.org (thread de fond). */
+    /** thrustcurve.org search (background thread). */
     public void searchThrustCurve(String name, double diameterMm, Consumer<List<ThrustCurveClient.SearchHit>> onResult) {
         busy.set(true);
         status.set(tr("ui.status.tcSearching"));
@@ -210,7 +210,7 @@ public final class MainViewModel {
 
     // ---------------------------------------------------------------- calculs
 
-    /** Doit être appelé après toute modification de paramètres. */
+    /** Must be called after any parameter change. */
     public void configChanged() {
         project.invalidate();
         refreshInfo();
@@ -383,7 +383,7 @@ public final class MainViewModel {
         }
     }
 
-    /** Index de lecture (trame affichée) partagé par la vue 3D et les graphiques. */
+    /** Playback index (displayed frame) shared by the 3D view and the charts. */
     public static final class IntegerIndex extends SimpleDoubleProperty {
         public int index() { return (int) Math.round(get()); }
     }

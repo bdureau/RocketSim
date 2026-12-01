@@ -22,8 +22,8 @@ import java.util.List;
 import java.util.function.ToDoubleFunction;
 
 /**
- * Tableau de bord de télémétrie : graphiques synchronisés (même axe temporel,
- * curseur commun piloté par la tête de lecture).
+ * Telemetry dashboard: synchronised charts (same time axis, common cursor
+ * driven by the playhead).
  */
 public final class TelemetryDashboard extends GridPane {
     private final List<ChartBox> charts = new ArrayList<>();
@@ -80,7 +80,7 @@ public final class TelemetryDashboard extends GridPane {
             x.setUpperBound(Math.ceil(tMax));
             x.setTickUnit(Math.max(1, Math.ceil(tMax / 10)));
         }
-        // Marqueurs d'événements (burnout, instabilité, apogée)
+        // Event markers (burnout, instability, apogee)
         for (ChartBox c : charts) c.clearMarkers();
         if (res != null) {
             for (FlightEvent e : res.events) {
@@ -102,7 +102,7 @@ public final class TelemetryDashboard extends GridPane {
         for (ChartBox c : charts) c.setCursor(t);
     }
 
-    /** Graphique + calque de curseur / marqueurs. */
+    /** Chart + cursor / marker overlay. */
     private static final class ChartBox extends StackPane {
         final LineChart<Number, Number> chart;
         final Pane overlay = new Pane();

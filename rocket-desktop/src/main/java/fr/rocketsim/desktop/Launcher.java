@@ -1,8 +1,8 @@
 package fr.rocketsim.desktop;
 
 /**
- * Point d'entrée du jar autonome : une classe qui n'étend pas Application est
- * nécessaire pour lancer JavaFX depuis le classpath (jar "shadé").
+ * Entry point of the standalone jar: a class that does not extend Application is
+ * required to start JavaFX from the classpath ("shaded" jar).
  */
 public final class Launcher {
     public static void main(String[] args) {

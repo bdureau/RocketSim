@@ -1,29 +1,29 @@
 package fr.rocketsim.core.sim;
 
-/** Paramètres d'environnement, d'intégration et de détection de perte de stabilité. */
+/** Environment, integration and loss-of-stability detection settings. */
 public final class SimulationConfig {
-    // Intégration
-    /** Pas physique RK4 (s) : 1 ms = 1 kHz. */
+    // Integration
+    /** RK4 physics step (s): 1 ms = 1 kHz. */
     public double dt = 0.001;
-    /** Fréquence de la boucle de contrôle (Hz), représentative de l'ordinateur de bord. */
+    /** Control loop frequency (Hz), representative of the on-board computer. */
     public double controlRateHz = 500;
-    /** Fréquence d'émission des TelemetryFrame (Hz). */
+    /** TelemetryFrame emission rate (Hz). */
     public double telemetryRateHz = 100;
     public double maxTime = 300;
-    /** Arrêter la simulation à l'apogée (sinon poursuite jusqu'au sol). */
+    /** Stop the simulation at apogee (otherwise continue down to the ground). */
     public boolean stopAtApogee = false;
 
     // Rampe
     public double railLength = 1.0;
-    /** Inclinaison de la rampe par rapport à la verticale (°). */
+    /** Launch rail tilt from vertical (°). */
     public double railAngleDeg = 0.0;
-    /** Azimut d'inclinaison de la rampe (° depuis le Nord, sens horaire). */
+    /** Azimuth of the rail tilt (° from North, clockwise). */
     public double railAzimuthDeg = 0.0;
 
-    /** Perturbation de sortie de rampe (tip-off) : vitesse de tangage initiale (°/s). */
+    /** Rail exit disturbance (tip-off): initial pitch rate (°/s). */
     public double tipOffRateDegS = 3.0;
 
-    // Site / atmosphère
+    // Site / atmosphere
     public double siteAltitude = 0;
     public double temperatureOffsetK = 0;
 
@@ -36,20 +36,20 @@ public final class SimulationConfig {
     public long randomSeed = 42;
 
     // Capteurs
-    /** Bruit gyroscopique (°/s RMS) et biais (°/s). */
+    /** Gyroscope noise (°/s RMS) and bias (°/s). */
     public double gyroNoiseDegS = 0.0, gyroBiasDegS = 0.0;
 
-    // Critères de perte de stabilité
+    // Loss-of-stability criteria
     public double instabilityTiltDeg = 25;
     public double instabilityAlphaDeg = 20;
     public double instabilityRateDegS = 360;
-    /** Vitesse minimale (m/s) pour évaluer le critère d'incidence (à l'apogée α n'a plus de sens). */
+    /** Minimum speed (m/s) for the angle-of-attack criterion (α is meaningless at apogee). */
     public double instabilityMinSpeed = 15;
 
-    // Contrôle
-    /** Utiliser le séquencement de gains par la vitesse plutôt que par le temps. */
+    // Control
+    /** Schedule the gains by airspeed rather than by time. */
     public boolean scheduleByVelocity = false;
-    /** Le contrôleur n'agit qu'après la sortie de rampe. */
+    /** The controller only acts after rail exit. */
     public boolean controlOnlyAfterRail = true;
 
     public SimulationConfig copy() {

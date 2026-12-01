@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Parseur du format RockSim Engine (.rse, XML).
+ * Parser for the RockSim Engine format (.rse, XML).
  * <pre>
  * &lt;engine-database&gt;&lt;engine-list&gt;
  *   &lt;engine mfg="AeroTech" code="F10" dia="29." len="93." initWt="82.9" propWt="40.7" delays="4,6,8" ...&gt;
@@ -21,7 +21,7 @@ import java.util.List;
  *   &lt;/engine&gt;
  * &lt;/engine-list&gt;&lt;/engine-database&gt;
  * </pre>
- * Dimensions en mm, masses en g.
+ * Dimensions in mm, masses in g.
  */
 public final class RseParser {
 
@@ -58,7 +58,7 @@ public final class RseParser {
             for (int j = 0; j < pts.size(); j++) {
                 ta[j] = pts.get(j)[0];
                 fa[j] = pts.get(j)[1];
-                // Dans les .rse, "m" est la masse de propergol restante en grammes
+                // In .rse files, "m" is the remaining propellant mass in grams
                 ma[j] = pts.get(j)[2] / 1000.0;
             }
             if (hasMass && propWt <= 0) propWt = ma[0];

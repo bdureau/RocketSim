@@ -8,8 +8,8 @@ import javafx.scene.shape.TriangleMesh;
 import javafx.scene.transform.Affine;
 
 /**
- * Génération de maillages simples dans le repère corps de la fusée
- * (axe x = axe longitudinal, vers l'ogive).
+ * Generation of simple meshes in the rocket body frame
+ * (x axis = longitudinal axis, towards the nose).
  */
 public final class MeshFactory {
     private MeshFactory() { }
@@ -21,7 +21,7 @@ public final class MeshFactory {
         return m;
     }
 
-    /** Surface de révolution autour de l'axe x : profil (x_i, r_i). */
+    /** Surface of revolution about the x axis: profile (x_i, r_i). */
     public static MeshView revolve(double[] xs, double[] rs, int segments, Color color) {
         TriangleMesh mesh = new TriangleMesh();
         int n = xs.length;
@@ -39,7 +39,7 @@ public final class MeshFactory {
                 int p10 = (i + 1) * segments + s, p11 = (i + 1) * segments + s2;
                 mesh.getFaces().addAll(p00, 0, p10, 0, p11, 0);
                 mesh.getFaces().addAll(p00, 0, p11, 0, p01, 0);
-                // faces arrière (maillage visible des deux côtés)
+                // back faces (mesh visible from both sides)
                 mesh.getFaces().addAll(p00, 0, p11, 0, p10, 0);
                 mesh.getFaces().addAll(p00, 0, p01, 0, p11, 0);
             }
@@ -49,17 +49,17 @@ public final class MeshFactory {
         return mv;
     }
 
-    /** Cylindre plein le long de x, de x0 à x1. */
+    /** Solid cylinder along x, from x0 to x1. */
     public static MeshView cylinderX(double x0, double x1, double r, int segments, Color color) {
         return revolve(new double[]{x0, x0, x1, x1}, new double[]{0, r, r, 0}, segments, color);
     }
 
-    /** Plaque trapézoïdale (aileron) dans le plan (x, y), épaisseur selon z. */
+    /** Trapezoidal plate (fin) in the (x, y) plane, thickness along z. */
     public static MeshView finPlate(double rootLeX, double root, double tip, double sweep, double span,
                                     double r0, double thick, Color color) {
         TriangleMesh m = new TriangleMesh();
         double h = thick / 2;
-        // 4 coins (x, y) : bord d'attaque emplanture, bord de fuite emplanture, bord de fuite saumon, bord d'attaque saumon
+        // 4 corners (x, y): root leading edge, root trailing edge, tip trailing edge, tip leading edge
         double[][] c = {
                 {rootLeX, r0}, {rootLeX - root, r0}, {rootLeX - sweep - tip, r0 + span}, {rootLeX - sweep, r0 + span}};
         for (double z : new double[]{-h, h})
@@ -75,7 +75,7 @@ public final class MeshFactory {
         return mv;
     }
 
-    /** Flèche unitaire le long de +x (tige + cône), à orienter avec {@link #alignX}. */
+    /** Unit arrow along +x (shaft + cone), to be oriented with {@link #alignX}. */
     public static Group arrow(Color color) {
         double shaft = 0.78, rs = 0.025, rh = 0.07;
         MeshView body = revolve(new double[]{0, 0, shaft, shaft, 1.0},
@@ -84,14 +84,14 @@ public final class MeshFactory {
     }
 
     /**
-     * Affine plaçant l'axe +x local sur la direction {@code (dx,dy,dz)} avec la
-     * longueur {@code len}, l'origine en {@code (ox,oy,oz)}.
+     * Affine transform placing the local +x axis on direction {@code (dx,dy,dz)} with
+     * length {@code len} and origin at {@code (ox,oy,oz)}.
      */
     public static void alignX(Affine a, double ox, double oy, double oz, double dx, double dy, double dz, double len) {
         alignX(a, ox, oy, oz, dx, dy, dz, len, len);
     }
 
-    /** Variante avec échelle transversale indépendante ({@code cross}) : épaisseur de flèche constante. */
+    /** Variant with an independent transverse scale ({@code cross}): constant arrow thickness. */
     public static void alignX(Affine a, double ox, double oy, double oz, double dx, double dy, double dz,
                               double len, double cross) {
         double n = Math.sqrt(dx * dx + dy * dy + dz * dz);
@@ -100,7 +100,7 @@ public final class MeshFactory {
             return;
         }
         dx /= n; dy /= n; dz /= n;
-        // Base orthonormée (d, u, w)
+        // Orthonormal basis (d, u, w)
         double ux, uy, uz;
         if (Math.abs(dx) < 0.9) { ux = 0; uy = -dz; uz = dy; } else { ux = dz; uy = 0; uz = -dx; }
         double un = Math.sqrt(ux * ux + uy * uy + uz * uz);

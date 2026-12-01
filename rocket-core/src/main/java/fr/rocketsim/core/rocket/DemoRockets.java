@@ -3,14 +3,14 @@ package fr.rocketsim.core.rocket;
 import static fr.rocketsim.core.i18n.I18n.tr;
 
 /**
- * Fusées de démonstration construites par code (utilisables sans fichier .ork).
+ * Demonstration rockets built in code (usable without an .ork file).
  */
 public final class DemoRockets {
     private DemoRockets() { }
 
     /**
-     * Fusée TVC typique sans ailerons, Ø 54 mm, 0,60 m, ~0,6 kg au décollage, moteur 29 mm Long Burn.
-     * Aérodynamiquement instable (CP devant le CG).
+     * Typical finless TVC rocket, Ø 54 mm, 0.60 m, ~0.6 kg at lift-off, 29 mm long-burn motor.
+     * Aerodynamically unstable (CP ahead of CG).
      */
     public static Rocket tvcNoFins() {
         Rocket r = new Rocket();
@@ -23,7 +23,7 @@ public final class DemoRockets {
         nose.setLength(0.14);
         nose.setAftRadius(R);
         nose.setThickness(0.0012);
-        nose.setDensity(1050);          // PLA imprimé (coque)
+        nose.setDensity(1050);          // 3D-printed PLA (shell)
         nose.setMaterialName("PLA");
         nose.setAftShoulder(0.03, R - 0.0012, 0.0012);
         nose.setXTop(0);
@@ -33,12 +33,12 @@ public final class DemoRockets {
         body.setRadius(R);
         body.setThickness(0.0015);
         body.setLength(0.46);
-        body.setDensity(800);           // carton spiralé
+        body.setDensity(800);           // spiral-wound cardboard
         body.setMaterialName("Carton");
         body.setXTop(0.14);
         r.addSection(body);
 
-        // Avionique et batterie placées en avant pour reculer le moins possible le CG
+        // Avionics and battery placed forward to move the CG aft as little as possible
         MassObject avionics = new MassObject(tr("demo.avionics"), "avionics", 0.080, 0.07, 0.02);
         avionics.setXTop(0.15);
         body.addChild(avionics);

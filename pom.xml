@@ -8,10 +8,10 @@
     <artifactId>rocketsim-parent</artifactId>
     <version>1.0.0</version>
     <packaging>pom</packaging>
-    <name>RocketSim 6-DOF - Simulateur TVC / gouvernes actives</name>
+    <name>RocketSim 6-DOF - TVC / active fin simulator</name>
 
     <modules>
-        <!-- 100 % Java pur : réutilisable tel quel sous Android -->
+        <!-- Pure Java: reusable as is on Android -->
         <module>rocket-core</module>
         <!-- Interface JavaFX (Windows / macOS / Linux) -->
         <module>rocket-desktop</module>

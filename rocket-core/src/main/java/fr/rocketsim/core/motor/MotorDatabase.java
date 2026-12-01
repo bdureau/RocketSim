@@ -11,14 +11,13 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Base de moteurs embarquée + moteurs importés par l'utilisateur.
+ * Built-in motor database + motors imported by the user.
  * <p>
- * <b>Important :</b> les moteurs "Long Burn" pré-chargés sont des courbes
- * <i>synthétiques approximatives</i> (impulsion totale, temps de combustion
- * et masses d'ordre de grandeur correct, forme typique d'un bloc à combustion
- * frontale). Ils servent à démarrer une étude ; pour un dimensionnement réel
- * il faut importer le fichier .eng / .rse officiel depuis thrustcurve.org
- * (bouton "Importer" ou {@link ThrustCurveClient}).
+ * <b>Important:</b> the preloaded "Long Burn" motors are <i>approximate
+ * synthetic</i> curves (total impulse, burn time and masses of the right order
+ * of magnitude, typical shape of an end-burning grain). They are meant to start
+ * a study; for real design work, import the official .eng / .rse file from
+ * thrustcurve.org ("Import" button or {@link ThrustCurveClient}).
  */
 public final class MotorDatabase {
     private final List<Motor> motors = new ArrayList<>();
@@ -28,7 +27,7 @@ public final class MotorDatabase {
     }
 
     private void loadEmbedded() {
-        // fabricant, désignation, Ø mm, L mm, impulsion N.s, temps de combustion s, m_prop kg, m_tot kg, retards
+        // manufacturer, designation, Ø mm, L mm, impulse N.s, burn time s, m_prop kg, m_tot kg, delays
         add("AeroTech", "F10", 29, 93, 77, 7.4, 0.0407, 0.0829, "4-6-8");
         add("AeroTech", "G8ST", 29, 124, 101, 12.5, 0.062, 0.115, "P");
         add("AeroTech", "H13ST", 29, 194, 190, 15.0, 0.115, 0.205, "P");
@@ -38,9 +37,9 @@ public final class MotorDatabase {
     }
 
     /**
-     * Construit une courbe de combustion longue typique : pic d'allumage
-     * (~2,2 x Fmoy à 0,25 s), plateau légèrement dégressif puis queue de
-     * combustion, normalisée pour respecter l'impulsion totale demandée.
+     * Builds a typical long-burn curve: ignition spike (~2.2 x Favg at 0.25 s),
+     * slightly regressive plateau then tail-off, normalised to match the
+     * requested total impulse.
      */
     private void add(String mfg, String code, double diaMm, double lenMm, double impulse, double tb,
                      double prop, double tot, String delays) {
@@ -50,7 +49,7 @@ public final class MotorDatabase {
         double tPeak = Math.min(0.25, 0.04 * tb);
         for (int i = 0; i < n; i++) {
             double tau;
-            if (i < 6) tau = tPeak * 2.0 * i / 6.0;                     // raffinement au démarrage
+            if (i < 6) tau = tPeak * 2.0 * i / 6.0;                     // finer sampling at start-up
             else tau = 2 * tPeak + (tb - 2 * tPeak) * (i - 6) / (n - 7.0);
             t[i] = Math.min(tau, tb);
             double x = t[i] / tb;
@@ -76,12 +75,12 @@ public final class MotorDatabase {
         motors.add(m);
     }
 
-    /** Recherche tolérante : "F10", "AeroTech F10", "F10-4"... */
+    /** Lenient search: "F10", "AeroTech F10", "F10-4"... */
     public Optional<Motor> find(String query) {
         if (query == null) return Optional.empty();
         String q = query.toLowerCase(Locale.ROOT).replace("aerotech", "").replace("cesaroni", "").trim();
         String qBase = q.split("[-\\s]")[0];
-        // Priorité aux moteurs importés (non approximatifs)
+        // Imported (non-approximate) motors take priority
         Optional<Motor> exact = motors.stream().filter(m -> !m.isApproximate())
                 .filter(m -> m.getDesignation().toLowerCase(Locale.ROOT).startsWith(qBase)).findFirst();
         if (exact.isPresent()) return exact;
@@ -91,7 +90,7 @@ public final class MotorDatabase {
                 .findFirst();
     }
 
-    /** Import d'un fichier local .eng ou .rse. */
+    /** Imports a local .eng or .rse file. */
     public List<Motor> importFile(File f) throws IOException {
         try (InputStream in = new FileInputStream(f)) {
             List<Motor> list = load(in, f.getName());

@@ -22,15 +22,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Parseur RockSim (.rkt, XML). Unités RockSim : longueurs en mm, masses en g.
+ * RockSim parser (.rkt, XML). RockSim units: lengths in mm, masses in g.
  * <p>
- * Ordre des étages : Stage3Parts (étage supérieur, contient l'ogive), puis
- * Stage2Parts et Stage1Parts. Modes de positionnement (LocationMode) :
- * 0 = depuis l'avant du parent, 1 = absolu depuis la pointe, 2 = depuis l'arrière du parent.
+ * Stage order: Stage3Parts (upper stage, holds the nose cone), then
+ * Stage2Parts and Stage1Parts. Positioning modes (LocationMode):
+ * 0 = from the front of the parent, 1 = absolute from the nose tip, 2 = from the back of the parent.
  * <p>
- * Masses : la valeur "KnownMass" est utilisée quand une surcharge est demandée
- * (MassOverride/UseKnownMass), sinon "CalcMass" fournie par RockSim, sinon la
- * masse est recalculée depuis la géométrie et la densité.
+ * Masses: "KnownMass" is used when an override is requested
+ * (MassOverride/UseKnownMass), otherwise "CalcMass" provided by RockSim, otherwise
+ * the mass is recomputed from geometry and density.
  */
 public final class RktParser {
     private static final double MM = 1e-3;
@@ -144,7 +144,7 @@ public final class RktParser {
                 f.setThickness(XmlUtil.num(e, "Thickness", 3) * MM);
                 f.setCantDeg(Math.toDegrees(XmlUtil.num(e, "CantAngle", 0)));
                 int shape = (int) XmlUtil.num(e, "ShapeCode", 0);
-                if (shape == 1) { // elliptique -> trapèze équivalent
+                if (shape == 1) { // elliptical -> equivalent trapezoid
                     double cr = f.getRootChord(), ct = cr * (Math.PI / 2 - 1);
                     f.setTipChord(ct);
                     f.setSweep((cr - ct) / 2);
@@ -166,7 +166,7 @@ public final class RktParser {
                 c = f;
                 break;
             }
-            case "BodyTube": { // tube interne / porte-moteur
+            case "BodyTube": { // inner tube / motor mount
                 RingComponent r = new RingComponent(name, RingComponent.Kind.INNER_TUBE);
                 double od = XmlUtil.num(e, "OD", 29) * MM;
                 double id = XmlUtil.num(e, "ID", od / MM - 1) * MM;
@@ -217,7 +217,7 @@ public final class RktParser {
         return c;
     }
 
-    /** Masse : surcharge éventuelle + densité (g/cm³ ou kg/m³ selon l'export RockSim). */
+    /** Mass: optional override + density (g/cm³ or kg/m³ depending on the RockSim export). */
     private void massAndMaterial(Element e, RocketComponent c) {
         double dens = XmlUtil.num(e, "Density", Double.NaN);
         if (!Double.isNaN(dens) && dens > 0) {

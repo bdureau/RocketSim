@@ -2,7 +2,7 @@ package fr.rocketsim.core.control;
 
 import static fr.rocketsim.core.i18n.I18n.tr;
 
-/** Paramètres de la synthèse automatique des gains. */
+/** Settings of the automatic gain synthesis. */
 public final class TunerConfig {
     public enum Method {
         LQR, POLE_PLACEMENT;
@@ -12,34 +12,34 @@ public final class TunerConfig {
     }
 
     public Method method = Method.LQR;
-    /** Pas d'échantillonnage de la table de gains (s). */
+    /** Sampling step of the gain table (s). */
     public double sampleInterval = 0.1;
 
-    // Règle de Bryson (LQR) : Q_ii = 1/x_i,max², R = 1/u_max²
+    // Bryson's rule (LQR): Q_ii = 1/x_i,max², R = 1/u_max²
     public double maxAngleDeg = 3.0;
     public double maxRateDegS = 30.0;
     public double maxIntegralDegS = 1.0;
-    /** Fraction du débattement utilisée comme u_max nominal (marge pour les perturbations). */
+    /** Fraction of the deflection used as nominal u_max (margin for disturbances). */
     public double actuatorUsage = 0.5;
 
-    // Placement de pôles : (s² + 2ζω s + ω²)(s + p), p = ω·poleRatio
+    // Pole placement: (s² + 2ζω s + ω²)(s + p), p = ω·poleRatio
     public double damping = 0.75;
     public double poleRatio = 1.0;
 
-    // Robustesse visée (avec latence et dynamique servo)
+    // Target robustness (with latency and servo dynamics)
     public double targetPhaseMarginDeg = 40;
     public double targetGainMarginDb = 6;
     public int maxIterations = 30;
 
-    /** Autorité minimale (rad/s² par rad) pour considérer l'axe contrôlable. */
+    /** Minimum authority (rad/s² per rad) for the axis to be considered controllable. */
     public double minAuthority = 2.0;
     /**
-     * Angle d'incidence (°) que le débattement maximal doit pouvoir compenser
-     * (b·δmax ≥ a·θ) pour que l'axe soit déclaré contrôlable.
+     * Angle of attack (°) that the maximum deflection must be able to compensate
+     * (b·δmax ≥ a·θ) for the axis to be declared controllable.
      */
     public double minHoldAngleDeg = 3.0;
 
-    // Roulis (gouvernes)
+    // Roll (fins)
     public double rollMaxAngleDeg = 10;
     public double rollMaxRateDegS = 90;
 

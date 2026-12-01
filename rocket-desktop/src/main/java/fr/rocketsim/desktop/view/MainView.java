@@ -25,8 +25,8 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 /**
- * Fenêtre principale : configuration à gauche, onglets Vol 3D / Télémétrie /
- * Gains / Rapport, barre de lecture synchronisant la vue 3D et les graphiques.
+ * Main window: configuration on the left, 3D flight / Telemetry / Gains / Report
+ * tabs, playback bar synchronising the 3D view and the charts.
  */
 public final class MainView extends BorderPane {
     private final MainViewModel vm;
@@ -43,7 +43,7 @@ public final class MainView extends BorderPane {
         this.vm = vm;
         ConfigPanel config = new ConfigPanel(vm, stage);
 
-        // ---------------- onglet vol 3D + mini télémétrie
+        // ---------------- 3D flight tab + mini telemetry
         TabPane tabs = new TabPane();
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         SplitPane flight = new SplitPane(view3d, new TelemetrySidePanel());
@@ -57,11 +57,11 @@ public final class MainView extends BorderPane {
         report.textProperty().bind(vm.report);
         Tab tRep = new Tab(tr("ui.tab.report"), report);
         tabs.getTabs().addAll(t3d, tTel, tGains, tRep);
-        // -Drocketsim.tab=N : onglet affiché au démarrage ; -Drocketsim.seek=t : position de lecture
+        // -Drocketsim.tab=N: tab shown at start-up; -Drocketsim.seek=t: playback position
         tabs.getSelectionModel().select(Integer.getInteger("rocketsim.tab", 0));
         final double seek = Double.parseDouble(System.getProperty("rocketsim.seek", "-1"));
 
-        // ---------------- barre de lecture
+        // ---------------- playback bar
         Button play = new Button("▶");
         play.setOnAction(e -> {
             playing = !playing;
@@ -118,7 +118,7 @@ public final class MainView extends BorderPane {
         vm.result.addListener((o, a, r) ->
                 dashboard.setData(vm.frames, r, vm.getProject().getTvc().maxDeflectionDeg));
 
-        // État initial (vue reconstruite après un changement de langue)
+        // Initial state (view rebuilt after a language change)
         rebuild3d();
         gains.setResult(vm.tuning.get());
 
@@ -182,7 +182,7 @@ public final class MainView extends BorderPane {
 
     private TelemetrySidePanel side;
 
-    /** Panneau latéral : valeurs instantanées détaillées. */
+    /** Side panel: detailed instantaneous values. */
     private final class TelemetrySidePanel extends VBox {
         private final Label text = new Label();
 

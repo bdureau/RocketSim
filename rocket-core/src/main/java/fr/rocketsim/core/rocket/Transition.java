@@ -2,7 +2,7 @@ package fr.rocketsim.core.rocket;
 
 import static fr.rocketsim.core.i18n.I18n.tr;
 
-/** Transition (épaulement ou rétreint / boat-tail). */
+/** Transition (shoulder or boat-tail). */
 public final class Transition extends AxisymmetricComponent {
     private Shape shape = Shape.CONICAL;
     private double shapeParameter = 0;

@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-# Textes du moteur de calcul (rocket-core). Ordre : en, fr, es, de, it.
-# Les motifs suivent la syntaxe String.format de Java (%s, %.2f, %d, %%).
+# Texts of the computation engine (rocket-core). Order: en, fr, es, de, it.
+# Patterns follow Java's String.format syntax (%s, %.2f, %d, %%).
 T = {
-# ---------------------------------------------------------------- modes / méthodes / profils
+# ---------------------------------------------------------------- modes / methods / profiles
 'mode.NONE': ('Passive (no control)', 'Passif (sans contrôle)', 'Pasivo (sin control)', 'Passiv (ohne Regelung)', 'Passivo (senza controllo)'),
 'mode.TVC': ('TVC (gimballed motor)', 'TVC (cardan moteur)', 'TVC (motor con cardán)', 'TVC (schwenkbarer Motor)', 'TVC (motore cardanico)'),
 'mode.FINS': ('Active fins (control fins / canards)', 'Ailerons actifs (gouvernes / canards)', 'Aletas activas (timones / canards)', 'Aktive Flossen (Ruder / Canards)', 'Alette attive (timoni / canard)'),
@@ -12,7 +12,7 @@ T = {
 'profile.FLAT_PLATE': ('Flat plate', 'Plaque plane', 'Placa plana', 'Ebene Platte', 'Lastra piana'),
 'profile.SYMMETRIC_AIRFOIL': ('Symmetric airfoil (NACA 00xx)', 'Profil symétrique (NACA 00xx)', 'Perfil simétrico (NACA 00xx)', 'Symmetrisches Profil (NACA 00xx)', 'Profilo simmetrico (NACA 00xx)'),
 'profile.DOUBLE_WEDGE': ('Double wedge (supersonic)', 'Double dièdre (supersonique)', 'Doble cuña (supersónico)', 'Doppelkeil (Überschall)', 'Doppio cuneo (supersonico)'),
-# ---------------------------------------------------------------- événements / phases
+# ---------------------------------------------------------------- events / phases
 'event.IGNITION': ('Ignition', 'Allumage', 'Encendido', 'Zündung', 'Accensione'),
 'event.LIFTOFF': ('Lift-off', 'Décollage', 'Despegue', 'Abheben', 'Decollo'),
 'event.RAIL_EXIT': ('Rail exit', 'Sortie de rampe', 'Salida de la rampa', 'Schienenende', 'Uscita dalla rampa'),
@@ -57,7 +57,7 @@ T = {
 'aero.excluded': (' (excluded from passive lift)', ' (exclue de la portance passive)', ' (excluida de la sustentación pasiva)', ' (vom passiven Auftrieb ausgeschlossen)', ' (esclusa dalla portanza passiva)'),
 'motor.approxSuffix': (' (approx.)', ' (approx.)', ' (aprox.)', ' (ca.)', ' (approx.)'),
 'motor.approxCurve': (' [approximate curve]', ' [courbe approximative]', ' [curva aproximada]', ' [Näherungskurve]', ' [curva approssimata]'),
-# ---------------------------------------------------------------- démo
+# ---------------------------------------------------------------- demo
 'demo.rocket': ('TVC demo without fins (Ø54)', 'Démo TVC sans ailerons (Ø54)', 'Demo TVC sin aletas (Ø54)', 'TVC-Demo ohne Flossen (Ø54)', 'Demo TVC senza alette (Ø54)'),
 'demo.nose': ('Tangent ogive', 'Ogive tangente', 'Ojiva tangente', 'Tangentenogive', 'Ogiva tangente'),
 'demo.body': ('Main body tube', 'Tube principal', 'Tubo principal', 'Hauptrohr', 'Tubo principale'),
@@ -83,7 +83,7 @@ T = {
 'err.emptyArchive': ('Empty .ork archive', 'Archive .ork vide', 'Archivo .ork vacío', 'Leeres .ork-Archiv', 'Archivio .ork vuoto'),
 'err.notRockSim': ('RockSim document expected (root <RockSimDocument>)', 'Document RockSim attendu (racine <RockSimDocument>)', 'Se esperaba un documento RockSim (raíz <RockSimDocument>)', 'RockSim-Dokument erwartet (Wurzel <RockSimDocument>)', 'Atteso un documento RockSim (radice <RockSimDocument>)'),
 'err.noRocketDesign': ('<RocketDesign> not found', '<RocketDesign> introuvable', '<RocketDesign> no encontrado', '<RocketDesign> nicht gefunden', '<RocketDesign> non trovato'),
-# ---------------------------------------------------------------- avertissements d'import
+# ---------------------------------------------------------------- import warnings
 'warn.podIgnored': ("Booster / pod '%s' ignored (not supported)", "Booster / pod '%s' ignoré (non supporté)", "Booster / pod '%s' ignorado (no compatible)", "Booster / Pod '%s' ignoriert (nicht unterstützt)", "Booster / pod '%s' ignorato (non supportato)"),
 'warn.stages': ('%d stages found: simulated as a single body (no separation).', '%d étages détectés : simulés comme un seul corps (pas de séparation).', '%d etapas detectadas: simuladas como un solo cuerpo (sin separación).', '%d Stufen erkannt: als ein Körper simuliert (keine Trennung).', '%d stadi rilevati: simulati come un unico corpo (nessuna separazione).'),
 'warn.tubeFins': ("Tube fins '%s' ignored (not supported)", "Ailerons tubulaires '%s' ignorés (non supportés)", "Aletas tubulares '%s' ignoradas (no compatibles)", "Röhrenflossen '%s' ignoriert (nicht unterstützt)", "Alette tubolari '%s' ignorate (non supportate)"),
@@ -123,7 +123,7 @@ T = {
 'sim.warn.mach': ('Max Mach %.2f: the transonic model is approximate.', 'Mach max %.2f : le modèle transsonique est approximatif.', 'Mach máx. %.2f: el modelo transónico es aproximado.', 'Max. Mach %.2f: das transsonische Modell ist eine Näherung.', 'Mach max %.2f: il modello transonico è approssimato.'),
 'sim.warn.tvcSat': ('TVC saturated %.0f %% of the powered time: increase the deflection or reduce the gains.', 'TVC saturé %.0f %% du temps propulsé : augmenter le débattement ou réduire les gains.', 'TVC saturado el %.0f %% del tiempo propulsado: aumente la deflexión o reduzca las ganancias.', 'TVC %.0f %% der Antriebszeit gesättigt: Ausschlag erhöhen oder Verstärkungen verringern.', 'TVC saturato per il %.0f %% del tempo propulso: aumentare l’escursione o ridurre i guadagni.'),
 'sim.warn.divergence': ('Numerical divergence at t = %.3f s', 'Divergence numérique à t = %.3f s', 'Divergencia numérica en t = %.3f s', 'Numerische Divergenz bei t = %.3f s', 'Divergenza numerica a t = %.3f s'),
-# ---------------------------------------------------------------- synthèse du vol
+# ---------------------------------------------------------------- flight summary
 'summary.apogee': ('Apogee              : %.1f m at t = %.2f s', 'Apogée              : %.1f m à t = %.2f s', 'Apogeo              : %.1f m en t = %.2f s', 'Gipfelhöhe          : %.1f m bei t = %.2f s', 'Apogeo              : %.1f m a t = %.2f s'),
 'summary.maxSpeed': ('Max speed           : %.1f m/s (Mach %.2f), max q = %.0f Pa, max a = %.1f g', 'Vitesse max         : %.1f m/s (Mach %.2f), q max = %.0f Pa, a max = %.1f g', 'Velocidad máx.      : %.1f m/s (Mach %.2f), q máx. = %.0f Pa, a máx. = %.1f g', 'Max. Geschwindigkeit: %.1f m/s (Mach %.2f), max. q = %.0f Pa, max. a = %.1f g', 'Velocità max        : %.1f m/s (Mach %.2f), q max = %.0f Pa, a max = %.1f g'),
 'summary.railExit': ('Rail exit           : %.1f m/s', 'Sortie de rampe     : %.1f m/s', 'Salida de rampa     : %.1f m/s', 'Schienenende        : %.1f m/s', 'Uscita rampa        : %.1f m/s'),

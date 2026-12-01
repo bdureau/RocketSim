@@ -17,14 +17,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Simulateur 6 degrés de liberté à pas fixe (RK4).
+ * Fixed-step six-degree-of-freedom simulator (RK4).
  * <p>
- * État : position et vitesse (repère inertiel ENU), quaternion d'attitude
- * corps→inertiel, vitesse angulaire corps. Forces : poussée vectorisée
- * (pivot de cardan), portance normale au CP(α, M), traînée axiale, gouvernes
- * actives, gravité. Moments : aérodynamique, TVC, gouvernes, amortissements
- * (aérodynamique linéaire, écoulement transverse, jet), roulis parasite.
- * Les commandes d'actionneurs sont maintenues constantes pendant un pas.
+ * State: position and velocity (ENU inertial frame), body→inertial attitude
+ * quaternion, body angular rate. Forces: vectored thrust (gimbal pivot),
+ * normal lift at CP(α, M), axial drag, active fins, gravity.
+ * Moments: aerodynamic, TVC, fins, damping (linear aerodynamic,
+ * cross-flow, jet), parasitic roll.
+ * Actuator commands are held constant during a step.
  */
 public final class SixDofSimulator {
     private final Vehicle vehicle;
@@ -33,7 +33,7 @@ public final class SixDofSimulator {
     private final List<TelemetryListener> listeners = new ArrayList<>();
     private volatile boolean cancelled;
 
-    // Références rapides
+    // Quick references
     private final MassModel massModel;
     private final AeroModel aero;
     private final Motor motor;
@@ -42,7 +42,7 @@ public final class SixDofSimulator {
     private final Vec3 railDir;
     private final Quaternion q0;
 
-    // État de la phase de rampe
+    // Rail phase state
     private boolean onRail = true;
     private Vec3 railOrigin = Vec3.ZERO;
 
@@ -58,21 +58,21 @@ public final class SixDofSimulator {
                 cfg.gustAmplitude, cfg.gustStart, cfg.gustDuration, cfg.randomSeed);
         double tilt = Math.toRadians(cfg.railAngleDeg), az = Math.toRadians(cfg.railAzimuthDeg);
         this.railDir = new Vec3(Math.sin(tilt) * Math.sin(az), Math.sin(tilt) * Math.cos(az), Math.cos(tilt));
-        // Attitude initiale : axe corps x aligné sur la rampe
+        // Initial attitude: body x axis aligned with the rail
         this.q0 = Quaternion.fromTwoVectors(Vec3.X, railDir);
     }
 
     public void addListener(TelemetryListener l) { listeners.add(l); }
     public void cancel() { cancelled = true; }
 
-    /** Diagnostic des forces au début d'un pas (pour la télémétrie). */
+    /** Force diagnostics at the start of a step (for telemetry). */
     private static final class Diag {
         Vec3 accel = Vec3.ZERO, thrustB = Vec3.ZERO, normalB = Vec3.ZERO, vAirB = Vec3.ZERO, wind = Vec3.ZERO;
         double airspeed, mach, q, alpha, thrust, cd, cpX;
         MassProperties mp;
     }
 
-    // Indices du vecteur d'état
+    // State vector indices
     private static final int PX = 0, VX = 3, QW = 6, WX = 10, N = 13;
 
     public SimulationResult run() {
@@ -103,7 +103,7 @@ public final class SixDofSimulator {
             Vec3 pos = new Vec3(y[PX], y[PX + 1], y[PX + 2]);
             Vec3 vel = new Vec3(y[VX], y[VX + 1], y[VX + 2]);
 
-            // ---- boucle de contrôle (fréquence de l'ordinateur de bord)
+            // ---- control loop (on-board computer rate)
             if (step % ctrlEvery == 0) {
                 boolean enable = !cfg.controlOnlyAfterRail || railExit;
                 fc.controlTick(t, q, omega, d.airspeed, enable && liftoff, ctrlEvery * dt);
@@ -111,7 +111,7 @@ public final class SixDofSimulator {
             fc.servoStep(dt);
             wind.step(t, pos.z, d.airspeed);
 
-            // ---- diagnostic + télémétrie
+            // ---- diagnostics + telemetry
             d = evaluate(t, y, fc, null);
             if (step % telemEvery == 0) {
                 TelemetryFrame f = frame(t, y, d, fc, phase(liftoff, railExit, burnout, apogee));
@@ -119,7 +119,7 @@ public final class SixDofSimulator {
                 for (TelemetryListener l : listeners) l.onFrame(f);
             }
 
-            // ---- intégration RK4
+            // ---- RK4 integration
             double[] k1 = deriv(t, y, fc);
             double[] k2 = deriv(t + dt / 2, axpy(y, k1, dt / 2), fc);
             double[] k3 = deriv(t + dt / 2, axpy(y, k2, dt / 2), fc);
@@ -137,7 +137,7 @@ public final class SixDofSimulator {
                 break;
             }
 
-            // ---- événements
+            // ---- events
             if (!liftoff && speed > 1e-4) {
                 liftoff = true;
                 emitEvent(res, new FlightEvent(FlightEvent.Type.LIFTOFF, t, pos.z, speed, null));
@@ -146,7 +146,7 @@ public final class SixDofSimulator {
                 onRail = false;
                 railExit = true;
                 res.railExitSpeed = speed;
-                // Perturbation de "tip-off" à la sortie de rampe
+                // "Tip-off" disturbance at rail exit
                 y[WX + 1] += Math.toRadians(cfg.tipOffRateDegS);
                 emitEvent(res, new FlightEvent(FlightEvent.Type.RAIL_EXIT, t, pos.z, speed, null));
                 if (speed < 12)
@@ -173,7 +173,7 @@ public final class SixDofSimulator {
                 res.maxTvcDeflectionDeg = Math.max(res.maxTvcDeflectionDeg,
                         Math.toDegrees(Math.max(Math.abs(fc.tvcPitchAngle()), Math.abs(fc.tvcYawAngle()))));
             }
-            // Critère de perte de stabilité (avant l'apogée)
+            // Loss-of-stability criterion (before apogee)
             if (!instab && railExit && !apogee) {
                 String cause = null;
                 double rate = Math.hypot(y[WX + 1], y[WX + 2]);
@@ -235,7 +235,7 @@ public final class SixDofSimulator {
     }
 
     /**
-     * Calcul des forces et moments. Si {@code dy} n'est pas nul, y écrit la dérivée de l'état.
+     * Computes forces and moments. If {@code dy} is not null, the state derivative is written into it.
      */
     private Diag evaluate(double t, double[] y, FlightComputer fc, double[] dy) {
         Diag d = new Diag();
@@ -262,7 +262,7 @@ public final class SixDofSimulator {
         double aref = aero.getRefArea();
         double xcg = mp.cgX();
 
-        // ---- aérodynamique
+        // ---- aerodynamics
         Vec3 forceB = Vec3.ZERO, momentB = Vec3.ZERO;
         double lat = Math.hypot(vAirB.y, vAirB.z);
         double alpha = V > 1e-6 ? Math.atan2(lat, vAirB.x) : 0;
@@ -280,28 +280,28 @@ public final class SixDofSimulator {
                 normal = new Vec3(0, -fn * vAirB.y / lat, -fn * vAirB.z / lat);
                 Vec3 rcp = new Vec3(xcg - co.xcp(), 0, 0);
                 momentB = momentB.add(rcp.cross(normal));
-                if (V > 5) d.cpX = co.xcp();   // CP à forte incidence (portance du corps) seulement en vol
+                if (V > 5) d.cpX = co.xcp();   // High angle-of-attack CP (body lift) only in flight
             }
             d.normalB = normal;
             forceB = forceB.add(axial).add(normal);
 
-            // Amortissement de tangage / lacet (linéaire + écoulement transverse)
+            // Pitch / yaw damping (linear + cross-flow)
             double cDamp = 0.5 * air.density() * V * aref * aero.pitchDampingSum(xcg, mach);
             double cross = 0.5 * air.density() * aero.bodyCrossflowDamping(xcg);
             momentB = momentB.add(new Vec3(0, -cDamp * w.y - cross * w.y * Math.abs(w.y),
                     -cDamp * w.z - cross * w.z * Math.abs(w.z)));
-            // Roulis : amortissement + couples parasites (calage, asymétries)
+            // Roll: damping + parasitic moments (cant, asymmetries)
             double rollDamp = 0.5 * air.density() * V * aref * aero.rollDampingSum(mach);
             double rollForce = qd * aref * (aero.rollForcingFromCant(mach)
                     + aero.getRefDiameter() * vehicle.getRollAsymmetryCl0());
             momentB = momentB.add(new Vec3(rollForce - rollDamp * w.x, 0, 0));
 
-            // ---- gouvernes actives
+            // ---- active fins
             if (aero.hasActiveFins() && vehicle.getMode().hasFins()) {
                 double k = qd * aref * aero.activeFinForcePerRad(mach);
                 double R = aero.activeFinRollArm();
                 double rx = xcg - aero.activeFinCpX();
-                // Décrochage : efficacité nulle au-delà de ~20° d'incidence locale
+                // Stall: effectiveness drops beyond ~20° of local angle of attack
                 double stall = Math.toDegrees(alpha) > 20 ? 0.3 : 1.0;
                 double f1 = k * stall * fc.finAngle(0), f2 = k * stall * fc.finAngle(1);
                 double f3 = k * stall * fc.finAngle(2), f4 = k * stall * fc.finAngle(3);
@@ -314,7 +314,7 @@ public final class SixDofSimulator {
             }
         }
 
-        // ---- poussée vectorisée
+        // ---- vectored thrust
         double F = motor.thrust(t);
         d.thrust = F;
         Vec3 thrustB = Vec3.ZERO;
@@ -327,7 +327,7 @@ public final class SixDofSimulator {
             forceB = forceB.add(thrustB);
             momentB = momentB.add(rp.cross(thrustB));
             momentB = momentB.add(new Vec3(F * vehicle.getMotorRollArm(), 0, 0));
-            // Amortissement du jet (jet damping)
+            // Jet damping
             double jd = motor.massFlow(t) * Math.pow(massModel.getMotorAftX() - xcg, 2);
             momentB = momentB.add(new Vec3(0, -jd * w.y, -jd * w.z));
         }
@@ -341,10 +341,10 @@ public final class SixDofSimulator {
         Vec3 wDot;
         Vec3 qdotOmega = w;
         if (onRail) {
-            // Mouvement contraint le long de la rampe, rotation bloquée
+            // Motion constrained along the rail, rotation locked
             double along = acc.dot(railDir);
             double vAlong = vel.dot(railDir);
-            if (vAlong <= 0 && along < 0) along = 0; // posé sur la rampe
+            if (vAlong <= 0 && along < 0) along = 0; // resting on the rail
             acc = railDir.mul(along);
             wDot = Vec3.ZERO;
             qdotOmega = Vec3.ZERO;
@@ -354,7 +354,7 @@ public final class SixDofSimulator {
             Vec3 rhs = momentB.sub(w.cross(Iw));
             wDot = new Vec3(rhs.x / I.x, rhs.y / I.y, rhs.z / I.z);
         }
-        // Sol : pas de pénétration avant le décollage
+        // Ground: no penetration before lift-off
         if (pos.z <= 0 && vel.z <= 0 && acc.z < 0 && t < motor.getBurnTime() + 1 && onRail) acc = Vec3.ZERO;
         d.accel = acc;
 
@@ -377,13 +377,13 @@ public final class SixDofSimulator {
         return d;
     }
 
-    // ---------------------------------------------------------------- télémétrie
+    // ---------------------------------------------------------------- telemetry
 
     private TelemetryFrame frame(double t, double[] y, Diag d, FlightComputer fc, String phase) {
         Quaternion q = quat(y);
         Vec3 axis = q.rotate(Vec3.X);
-        double pitch = Math.toDegrees(Math.atan2(axis.x, axis.z));   // inclinaison vers l'Est
-        double yaw = Math.toDegrees(Math.atan2(axis.y, axis.z));     // inclinaison vers le Nord
+        double pitch = Math.toDegrees(Math.atan2(axis.x, axis.z));   // tilt towards East
+        double yaw = Math.toDegrees(Math.atan2(axis.y, axis.z));     // tilt towards North
         double roll = Math.toDegrees(fc.rollAngle(q));
         double tilt = Math.toDegrees(Math.acos(clamp(axis.dot(Vec3.Z))));
         GainPoint g = fc.currentGains();

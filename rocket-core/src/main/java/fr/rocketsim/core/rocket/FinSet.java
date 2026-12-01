@@ -3,9 +3,9 @@ package fr.rocketsim.core.rocket;
 import static fr.rocketsim.core.i18n.I18n.tr;
 
 /**
- * Jeu d'ailerons trapézoïdaux (les ailerons elliptiques et libres sont
- * convertis en trapèze équivalent de même surface et même envergure).
- * xTop = bord d'attaque à l'emplanture.
+ * Set of trapezoidal fins (elliptical and free-form fins are converted into
+ * an equivalent trapezoid with the same area and span).
+ * xTop = root leading edge.
  */
 public final class FinSet extends RocketComponent {
     public enum CrossSection { SQUARE, ROUNDED, AIRFOIL }
@@ -24,7 +24,7 @@ public final class FinSet extends RocketComponent {
 
     public double getFinArea() { return 0.5 * (rootChord + tipChord) * span; }
 
-    /** Centroïde d'un aileron : {x depuis le bord d'attaque d'emplanture, y depuis l'emplanture}. */
+    /** Centroid of one fin: {x from the root leading edge, y from the root}. */
     public double[] getCentroid() {
         double cr = rootChord, ct = tipChord, s = span;
         double sum = cr + ct;
@@ -34,13 +34,13 @@ public final class FinSet extends RocketComponent {
         return new double[]{x, y};
     }
 
-    /** Longueur de la ligne mi-corde (Barrowman). */
+    /** Length of the mid-chord line (Barrowman). */
     public double getMidChordLength() {
         double dx = sweep + tipChord / 2 - rootChord / 2;
         return Math.hypot(span, dx);
     }
 
-    /** Angle de flèche de la ligne mi-corde (rad). */
+    /** Sweep angle of the mid-chord line (rad). */
     public double getMidChordSweep() {
         return Math.atan2(sweep + tipChord / 2 - rootChord / 2, span);
     }
@@ -68,7 +68,7 @@ public final class FinSet extends RocketComponent {
         double mFin = density * thickness * getFinArea();
         double rc = bodyRadius + getCentroid()[1];
         double chord = getMeanChord();
-        // Somme sur les ailerons de y² = N rc²/2 pour N >= 3 répartis uniformément
+        // Sum of y² over the fins = N rc²/2 for N >= 3 evenly spaced fins
         return count * mFin * chord * chord / 12.0 + count * mFin * rc * rc / 2.0;
     }
 

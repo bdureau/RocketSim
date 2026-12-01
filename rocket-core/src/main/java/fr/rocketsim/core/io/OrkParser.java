@@ -27,13 +27,13 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /**
- * Parseur OpenRocket (.ork). Le fichier est une archive ZIP contenant un XML
- * (rocket.ork) ; les très anciennes versions sont en XML brut ou gzip :
- * les trois cas sont détectés par les octets magiques.
+ * OpenRocket parser (.ork). The file is a ZIP archive containing an XML document
+ * (rocket.ork); very old versions are plain XML or gzip:
+ * the three cases are detected from the magic bytes.
  * <p>
- * Gère les deux conventions de positionnement : {@code <position type="...">}
- * (OpenRocket ≤ 15) et {@code <axialoffset method="...">} (OpenRocket ≥ 22),
- * les rayons "auto", les surcharges de masse / CG et les matériaux.
+ * Handles both positioning conventions: {@code <position type="...">}
+ * (OpenRocket ≤ 15) and {@code <axialoffset method="...">} (OpenRocket ≥ 22),
+ * "auto" radii, mass / CG overrides and materials.
  */
 public final class OrkParser {
 
@@ -80,7 +80,7 @@ public final class OrkParser {
         return rocket;
     }
 
-    /** Détection ZIP / GZIP / XML brut. */
+    /** ZIP / GZIP / plain XML detection. */
     static byte[] unwrap(byte[] raw) throws IOException {
         if (raw.length > 2 && raw[0] == 'P' && raw[1] == 'K') {
             try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(raw))) {
@@ -163,7 +163,7 @@ public final class OrkParser {
         a.setFilled("true".equalsIgnoreCase(XmlUtil.text(e, "filled", "false")));
     }
 
-    /** Nom, matériau, surcharges de masse / CG. */
+    /** Name, material, mass / CG overrides. */
     private void common(Element e, RocketComponent c) {
         Element mat = XmlUtil.child(e, "material");
         if (mat != null) {
@@ -236,7 +236,7 @@ public final class OrkParser {
                 FinSet f = new FinSet(name);
                 f.setCount((int) XmlUtil.num(e, "fincount", 3));
                 double cr = XmlUtil.num(e, "rootchord", 0.05);
-                double ct = cr * (Math.PI / 2 - 1);  // trapèze de même surface
+                double ct = cr * (Math.PI / 2 - 1);  // trapezoid with the same area
                 f.setRootChord(cr);
                 f.setTipChord(ct);
                 f.setSweep((cr - ct) / 2);
@@ -288,7 +288,7 @@ public final class OrkParser {
                 } else if (k == RingComponent.Kind.COUPLER || k == RingComponent.Kind.ENGINE_BLOCK) {
                     double t = XmlUtil.num(e, "thickness", 0.001);
                     r.setInnerRadius(Double.isNaN(ro) ? 0 : Math.max(0, ro - t));
-                    // Rayon intérieur recalculé après résolution du rayon extérieur "auto"
+                    // Inner radius recomputed after resolving the "auto" outer radius
                     pendingThickness.add(new Object[]{r, t});
                 }
                 c = r;
@@ -337,7 +337,7 @@ public final class OrkParser {
                 break;
             }
             default:
-                // Composant inconnu : on conserve au moins sa masse surchargée
+                // Unknown component: at least its overridden mass is kept
                 double om = XmlUtil.num(e, "overridemass", Double.NaN);
                 if (!Double.isNaN(om)) {
                     c = new MassObject(name, "mass", om, XmlUtil.num(e, "length", 0.02), 0.01);
@@ -348,7 +348,7 @@ public final class OrkParser {
                 return null;
         }
         common(e, c);
-        // Les composants de type MassObject ne doivent pas récupérer de densité volumique
+        // MassObject components must not inherit a bulk density
         return c;
     }
 
@@ -367,7 +367,7 @@ public final class OrkParser {
                 : cs.startsWith("round") ? FinSet.CrossSection.ROUNDED : FinSet.CrossSection.SQUARE);
     }
 
-    /** Aileron libre : conversion en trapèze équivalent (surface, envergure, emplanture). */
+    /** Free-form fin: conversion into an equivalent trapezoid (area, span, root chord). */
     private void freeform(Element e, FinSet f) {
         Element pts = XmlUtil.child(e, "finpoints");
         List<double[]> p = new ArrayList<>();
@@ -396,7 +396,7 @@ public final class OrkParser {
         f.setSweep(Math.max(0, xMaxY - p.get(0)[0]));
     }
 
-    /** Résolution de la position axiale relative au parent. */
+    /** Resolves the axial position relative to the parent. */
     private void position(Element e, RocketComponent c, RocketComponent parent) {
         String method = "top";
         double v = 0;
@@ -472,7 +472,7 @@ public final class OrkParser {
         return 0.01;
     }
 
-    /** Rayon extérieur du tube interne voisin (porte-moteur) pour une bague "auto". */
+    /** Outer radius of the neighbouring inner tube (motor mount) for an "auto" ring. */
     private static double findInnerTubeRadius(RingComponent ring) {
         RocketComponent p = ring.getParent();
         if (p == null) return 0;

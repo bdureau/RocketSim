@@ -39,7 +39,7 @@ import java.util.Locale;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
 
-/** Panneau de configuration (modules 1 à 4) et commandes principales. */
+/** Configuration panel (modules 1 to 4) and main commands. */
 public final class ConfigPanel extends ScrollPane {
     private final MainViewModel vm;
     private final Window owner;
@@ -53,7 +53,7 @@ public final class ConfigPanel extends ScrollPane {
         setFitToWidth(true);
         setPrefWidth(370);
 
-        // ---------------- Langue de l'interface (défaut : langue du PC)
+        // ---------------- Interface language (default: language of the computer)
         ComboBox<String> lang = new ComboBox<>();
         lang.getItems().add("auto");
         for (Locale l : I18n.SUPPORTED) lang.getItems().add(l.getLanguage());
@@ -79,7 +79,7 @@ public final class ConfigPanel extends ScrollPane {
         langBox.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         langBox.setPadding(new Insets(4, 4, 6, 4));
 
-        // ---------------- Module 1 : fusée
+        // ---------------- Module 1: rocket
         Button open = new Button(tr("ui.cfg.importRocket"));
         open.setOnAction(e -> {
             FileChooser fc = new FileChooser();
@@ -97,7 +97,7 @@ public final class ConfigPanel extends ScrollPane {
         info.textProperty().bind(vm.rocketInfo);
         VBox rocketBox = new VBox(6, new HBox(6, open, demo), info);
 
-        // ---------------- Module 2 : moteur
+        // ---------------- Module 2: motor
         ComboBox<Motor> motorBox = new ComboBox<>(vm.motors);
         motorBox.setMaxWidth(Double.MAX_VALUE);
         motorBox.valueProperty().bindBidirectional(vm.motor);
@@ -189,7 +189,7 @@ public final class ConfigPanel extends ScrollPane {
         addNum(env, r++, tr("ui.cfg.env.site"), () -> s.siteAltitude, v -> s.siteAltitude = v, false);
         addNum(env, r++, tr("ui.cfg.env.rollAsym"), () -> p.getRollAsymmetryCl0(), p::setRollAsymmetryCl0, false);
 
-        // ---------------- Module 4 : auto-tuner + critères
+        // ---------------- Module 4: auto-tuner + criteria
         TunerConfig tc = p.getTunerConfig();
         GridPane tun = grid();
         r = 0;
@@ -294,7 +294,7 @@ public final class ConfigPanel extends ScrollPane {
         return g;
     }
 
-    /** Champ numérique : la valeur est appliquée sur Entrée ou perte de focus. */
+    /** Numeric field: the value is applied on Enter or when the field loses focus. */
     private void addNum(GridPane g, int row, String label, DoubleSupplier get, DoubleConsumer set, boolean allowEmpty) {
         TextField tf = new TextField(fmt(get.getAsDouble()));
         tf.setPrefColumnCount(7);
@@ -311,7 +311,7 @@ public final class ConfigPanel extends ScrollPane {
         };
         tf.setOnAction(e -> apply.run());
         tf.focusedProperty().addListener((o, was, is) -> { if (!is) apply.run(); });
-        // Rafraîchir l'affichage quand la fusée change (valeurs par défaut recalculées)
+        // Refresh the display when the rocket changes (default values recomputed)
         vm.rocket.addListener((o, a, b) -> tf.setText(fmt(get.getAsDouble())));
         Label l = new Label(label);
         l.setWrapText(true);

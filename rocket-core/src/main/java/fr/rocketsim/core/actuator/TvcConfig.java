@@ -1,21 +1,21 @@
 package fr.rocketsim.core.actuator;
 
 /**
- * Limites physiques du cardan moteur (Thrust Vector Control).
- * Le bras de levier L_tvc(t) = x_pivot - x_CG(t) est recalculé à chaque instant.
+ * Physical limits of the gimballed motor (Thrust Vector Control).
+ * The lever arm L_tvc(t) = x_pivot - x_CG(t) is recomputed at every instant.
  */
 public final class TvcConfig {
-    /** Position absolue du pivot depuis la pointe (m). NaN = automatique (haut du moteur). */
+    /** Absolute pivot position from the nose tip (m). NaN = automatic (top of the motor). */
     public double pivotX = Double.NaN;
-    /** Débattement maximal par axe (°). */
+    /** Maximum deflection per axis (°). */
     public double maxDeflectionDeg = 6.0;
-    /** Vitesse angulaire maximale des servos (°/s), ramenée à l'angle moteur. */
+    /** Maximum servo angular rate (°/s), referred to the motor angle. */
     public double slewRateDegS = 300.0;
-    /** Retard pur (s) : acquisition IMU + calcul + transmission PWM. */
+    /** Pure delay (s): IMU acquisition + computation + PWM transmission. */
     public double latencyS = 0.020;
-    /** Constante de temps du servo en petits signaux (s). */
+    /** Small-signal servo time constant (s). */
     public double servoTimeConstantS = 0.015;
-    /** Biais mécanique de montage (°) sur chaque axe : tests de robustesse. */
+    /** Mechanical mounting bias (°) on each axis: robustness tests. */
     public double misalignmentPitchDeg = 0.0, misalignmentYawDeg = 0.0;
 
     public TvcConfig copy() {

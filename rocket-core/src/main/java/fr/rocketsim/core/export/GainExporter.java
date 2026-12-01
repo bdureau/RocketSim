@@ -17,13 +17,13 @@ import java.util.Map;
 import java.util.function.ToDoubleFunction;
 
 /**
- * Export des tables de gains vers le firmware (en-tête C/C++ pour
- * Arduino / Teensy / ESP32 / STM32) ou JSON, et de la télémétrie en CSV.
+ * Export of the gain tables to the firmware (C/C++ header for
+ * Arduino / Teensy / ESP32 / STM32) or JSON, and of the telemetry to CSV.
  */
 public final class GainExporter {
     private GainExporter() { }
 
-    /** En-tête C/C++ autonome avec fonction d'interpolation inline. */
+    /** Standalone C/C++ header with an inline interpolation function. */
     public static String toHeader(GainSchedule s, Vehicle v) {
         List<GainPoint> p = s.getPoints();
         int n = p.size();
@@ -101,7 +101,7 @@ public final class GainExporter {
         sb.append("\n};\n");
     }
 
-    /** Export JSON complet (gains + modèle linéarisé + marges). */
+    /** Complete JSON export (gains + linearised model + margins). */
     public static String toJson(GainSchedule s, Vehicle v) {
         Map<String, Object> root = new LinkedHashMap<>();
         root.put("generator", "RocketSim 6-DOF");
@@ -152,7 +152,7 @@ public final class GainExporter {
         return MiniJson.writePretty(root);
     }
 
-    /** Télémétrie complète au format CSV (séparateur ';', décimale '.'). */
+    /** Complete telemetry in CSV format (';' separator, '.' decimal point). */
     public static String telemetryCsv(SimulationResult r) {
         StringBuilder sb = new StringBuilder();
         sb.append("t;x;y;z;vx;vy;vz;speed;mach;q;alpha_deg;pitch_deg;yaw_deg;roll_deg;tilt_deg;" +

@@ -1,6 +1,6 @@
 package fr.rocketsim.core.math;
 
-/** Nombre complexe immuable (analyse fréquentielle, racines de polynômes). */
+/** Immutable complex number (frequency analysis, polynomial roots). */
 public final class Complex {
     public static final Complex ZERO = new Complex(0, 0);
     public static final Complex ONE = new Complex(1, 0);
@@ -29,7 +29,7 @@ public final class Complex {
     public double abs() { return Math.hypot(re, im); }
     public double arg() { return Math.atan2(im, re); }
 
-    /** Évaluation d'un polynôme (coefficients du degré le plus haut au plus bas). */
+    /** Evaluates a polynomial (coefficients from the highest degree to the lowest). */
     public static Complex polyval(double[] c, Complex s) {
         Complex r = ZERO;
         for (double v : c) r = r.mul(s).add(new Complex(v, 0));
@@ -37,8 +37,8 @@ public final class Complex {
     }
 
     /**
-     * Racines d'un polynôme réel par la méthode de Durand-Kerner (Weierstrass).
-     * Coefficients du degré le plus haut au plus bas.
+     * Roots of a real polynomial with the Durand-Kerner (Weierstrass) method.
+     * Coefficients from the highest degree to the lowest.
      */
     public static Complex[] roots(double[] coeffs) {
         int start = 0;
@@ -48,7 +48,7 @@ public final class Complex {
         double lead = coeffs[start];
         double[] c = new double[n + 1];
         for (int i = 0; i <= n; i++) c[i] = coeffs[start + i] / lead;
-        // Rayon de Cauchy pour l'initialisation
+        // Cauchy bound for the initialisation
         double radius = 0;
         for (int i = 1; i <= n; i++) radius = Math.max(radius, Math.abs(c[i]));
         radius = 1 + radius;

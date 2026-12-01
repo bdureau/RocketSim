@@ -9,13 +9,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Propriétés massiques dynamiques m(t), CG(t), Ixx(t), Iyy(t), Izz(t).
+ * Dynamic mass properties m(t), CG(t), Ixx(t), Iyy(t), Izz(t).
  * <p>
- * La structure (composants + masses additionnelles) est figée ; seul le moteur
- * évolue : l'enveloppe reste constante, le propergol décroît selon l'impulsion
- * consommée. Le grain est modélisé comme un cylindre plein dont la masse
- * diminue (CG du grain fixe au centre du moteur, hypothèse conservatrice
- * pour un bloc "BATES" ; un grain à combustion frontale déplacerait le CG vers l'avant).
+ * The structure (components + extra masses) is fixed; only the motor
+ * changes: the casing stays constant and the propellant decreases with the
+ * consumed impulse. The grain is modelled as a solid cylinder whose mass
+ * decreases (grain CG fixed at the centre of the motor, a conservative
+ * assumption for a BATES grain; an end-burning grain would move the CG forward).
  */
 public final class MassModel {
     private final double dryMass, dryCg, dryIxx, dryIyyAboutOrigin;
@@ -34,14 +34,14 @@ public final class MassModel {
             m += mc;
             mx += mc * x;
             ixx += c.getIxx();
-            iyy0 += c.getIyyLocal() + mc * x * x;   // théorème de Huygens, rapporté à la pointe
+            iyy0 += c.getIyyLocal() + mc * x * x;   // parallel axis theorem, referred to the nose tip
         }
         this.dryMass = m;
         this.dryCg = m > 0 ? mx / m : rocket.getLength() / 2;
         this.dryIxx = ixx;
         this.dryIyyAboutOrigin = iyy0;
 
-        // Position du moteur : arrière du support moteur + dépassement
+        // Motor position: aft end of the motor mount + overhang
         MotorMountable mount = rocket.getMotorMount();
         double aft = mount != null ? mount.getXBottom() + mount.getMotorOverhang() : rocket.getLength();
         this.motorAftX = aft;

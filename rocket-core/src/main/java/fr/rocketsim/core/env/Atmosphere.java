@@ -1,8 +1,8 @@
 package fr.rocketsim.core.env;
 
 /**
- * Atmosphère standard internationale (ISA, 0 - 32 km) avec décalage de
- * température au sol et altitude du site de lancement.
+ * International Standard Atmosphere (ISA, 0 - 32 km) with ground temperature
+ * offset and launch site altitude.
  */
 public final class Atmosphere {
     public static final double R_AIR = 287.05287;   // J/(kg.K)
@@ -10,8 +10,8 @@ public final class Atmosphere {
     public static final double G0 = 9.80665;
     public static final double EARTH_RADIUS = 6_371_000.0;
 
-    private final double siteAltitude;   // m (altitude géopotentielle du site)
-    private final double deltaT;         // K (écart à l'ISA)
+    private final double siteAltitude;   // m (geopotential altitude of the site)
+    private final double deltaT;         // K (deviation from ISA)
 
     public Atmosphere() { this(0, 0); }
 
@@ -20,7 +20,7 @@ public final class Atmosphere {
         this.deltaT = deltaT;
     }
 
-    /** Propriétés atmosphériques à l'altitude {@code z} au-dessus du site. */
+    /** Atmospheric properties at altitude {@code z} above the site. */
     public State at(double z) {
         double h = Math.max(-500, siteAltitude + z);
         double T, p;
@@ -40,18 +40,18 @@ public final class Atmosphere {
         T += deltaT;
         double rho = p / (R_AIR * T);
         double a = Math.sqrt(GAMMA * R_AIR * T);
-        // Viscosité dynamique (loi de Sutherland)
+        // Dynamic viscosity (Sutherland's law)
         double mu = 1.458e-6 * Math.pow(T, 1.5) / (T + 110.4);
         return new State(T, p, rho, a, mu / rho);
     }
 
-    /** Gravité locale en fonction de l'altitude. */
+    /** Local gravity as a function of altitude. */
     public double gravity(double z) {
         double r = EARTH_RADIUS / (EARTH_RADIUS + siteAltitude + z);
         return G0 * r * r;
     }
 
-    /** État atmosphérique local. */
+    /** Local atmospheric state. */
     public record State(double temperature, double pressure, double density,
                         double speedOfSound, double kinematicViscosity) { }
 }
