@@ -1,14 +1,14 @@
 /*
- * Exemple minimal d'intégration de gains_tvc.h (exporté par RocketSim) dans un
- * ordinateur de vol Arduino / Teensy / ESP32.
+ * Minimal example of integrating gains_tvc.h (exported by RocketSim) into an
+ * Arduino / Teensy / ESP32 flight computer.
  *
- * - Boucle de contrôle à fréquence fixe (CONTROL_HZ, identique à la simulation).
- * - PID séquencé : delta = KP*e + KI*∫e - KD*gyro (dérivée sur la mesure).
- * - Anti-windup par intégration conditionnelle, saturation à TVC_MAX_DEFLECTION_DEG.
- * - Actionneurs verrouillés au neutre quand CTRL_OK = 0 (après extinction moteur en TVC seul).
+ * - Fixed-rate control loop (CONTROL_HZ, identical to the simulation).
+ * - Scheduled PID: delta = KP*e + KI*∫e - KD*gyro (derivative on measurement).
+ * - Anti-windup through conditional integration, saturation at TVC_MAX_DEFLECTION_DEG.
+ * - Actuators locked at neutral when CTRL_OK = 0 (after motor burnout in TVC-only mode).
  *
- * À adapter : lecture IMU (imu_read), détection du décollage, calibration des servos.
- * Ce code est un point de départ pédagogique, pas un logiciel de vol certifié.
+ * To adapt: IMU reading (imu_read), lift-off detection, servo calibration.
+ * This code is an educational starting point, not certified flight software.
  */
 #include <Servo.h>
 #include "gains_tvc.h"
@@ -17,7 +17,7 @@
 #define SERVO_PITCH_PIN   3
 #define SERVO_YAW_PIN     4
 #define SERVO_CENTER_US   1500
-#define SERVO_US_PER_DEG  10.0f    /* rapport bras servo / cardan à mesurer sur banc */
+#define SERVO_US_PER_DEG  10.0f    /* servo arm / gimbal ratio, to be measured on the bench */
 #define LIFTOFF_ACCEL_G   1.5f
 
 Servo servoPitch, servoYaw;
@@ -25,13 +25,13 @@ float intPitch = 0, intYaw = 0;
 uint32_t tLaunchUs = 0;
 bool launched = false;
 
-/* Attitude (deg) et vitesses angulaires (deg/s) dans le repère corps.
-   e_pitch / e_yaw = rotation nécessaire pour revenir à la verticale. */
+/* Attitude (deg) and angular rates (deg/s) in the body frame.
+   e_pitch / e_yaw = rotation needed to return to vertical. */
 struct Imu { float ePitch, eYaw, gyroPitch, gyroYaw, accelG; };
 
 Imu imu_read() {
   Imu m = {0, 0, 0, 0, 1.0f};
-  /* TODO : fusion gyro/accéléro (Madgwick, Mahony ou intégration de quaternion). */
+  /* TODO: gyro/accelerometer fusion (Madgwick, Mahony or quaternion integration). */
   return m;
 }
 
@@ -63,13 +63,13 @@ void loop() {
   if (!launched) return;
 
   float t = (micros() - tLaunchUs) * 1e-6f;
-  GainSet g = gains_lookup(t);           /* table indexée par le temps (GAIN_SCHEDULE_BY_VELOCITY = 0) */
+  GainSet g = gains_lookup(t);           /* table indexed by time (GAIN_SCHEDULE_BY_VELOCITY = 0) */
   float dPitch = 0, dYaw = 0;
   if (g.ok || g.kp != 0.0f) {
     dPitch = pid(m.ePitch, m.gyroPitch, &intPitch, g, dt, TVC_MAX_DEFLECTION_DEG);
     dYaw   = pid(m.eYaw,   m.gyroYaw,   &intYaw,   g, dt, TVC_MAX_DEFLECTION_DEG);
   }
-  if (t > MOTOR_BURN_TIME_S) { dPitch = 0; dYaw = 0; }   /* plus de poussée : cardan au neutre */
+  if (t > MOTOR_BURN_TIME_S) { dPitch = 0; dYaw = 0; }   /* no more thrust: gimbal to neutral */
 
   servoPitch.writeMicroseconds(SERVO_CENTER_US + (int)(dPitch * SERVO_US_PER_DEG));
   servoYaw.writeMicroseconds(SERVO_CENTER_US + (int)(dYaw * SERVO_US_PER_DEG));
