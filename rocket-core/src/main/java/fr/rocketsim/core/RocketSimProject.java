@@ -1,5 +1,7 @@
 package fr.rocketsim.core;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 import fr.rocketsim.core.actuator.ActiveFinConfig;
 import fr.rocketsim.core.actuator.ControlMode;
 import fr.rocketsim.core.actuator.TvcConfig;
@@ -42,8 +44,8 @@ public final class RocketSimProject {
 
     /** Construit le véhicule avec la configuration courante. */
     public Vehicle buildVehicle() {
-        if (rocket == null) throw new IllegalStateException("Aucune fusée chargée");
-        if (motor == null) throw new IllegalStateException("Aucun moteur sélectionné");
+        if (rocket == null) throw new IllegalStateException(tr("err.noRocket"));
+        if (motor == null) throw new IllegalStateException(tr("err.noMotor"));
         Vehicle v = new Vehicle(rocket, motor)
                 .setMode(mode).setTvc(tvc).setFins(fins)
                 .setRollAsymmetryCl0(rollAsymmetryCl0).setMotorRollArm(motorRollArm).setCdMultiplier(cdMultiplier);

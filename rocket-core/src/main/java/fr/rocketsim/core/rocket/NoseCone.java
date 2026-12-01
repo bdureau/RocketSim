@@ -1,5 +1,7 @@
 package fr.rocketsim.core.rocket;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 /** Ogive (pointe en x = 0 local, base de rayon aftRadius). */
 public final class NoseCone extends AxisymmetricComponent {
     private Shape shape = Shape.OGIVE;
@@ -21,5 +23,5 @@ public final class NoseCone extends AxisymmetricComponent {
     public void setShapeParameter(double p) { this.shapeParameter = p; }
 
     @Override
-    public String getTypeName() { return "Ogive"; }
+    public String getTypeName() { return tr("type.nose"); }
 }

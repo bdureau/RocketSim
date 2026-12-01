@@ -1,5 +1,7 @@
 package fr.rocketsim.core.motor;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -44,7 +46,7 @@ public final class EngParser {
             if (sc >= 0) l = l.substring(0, sc).trim();
             String[] tok = l.split("\\s+");
             if (header == null) {
-                if (tok.length < 7) throw new IOException("En-tête RASP invalide : " + line);
+                if (tok.length < 7) throw new IOException(tr("err.raspHeader", line));
                 header = tok;
             } else {
                 // Nouvel en-tête (le précédent moteur est terminé) ?
@@ -60,7 +62,7 @@ public final class EngParser {
             }
         }
         if (header != null && !pts.isEmpty()) motors.add(build(header, pts, sourceName));
-        if (motors.isEmpty()) throw new IOException("Aucun moteur trouvé dans " + sourceName);
+        if (motors.isEmpty()) throw new IOException(tr("err.noMotorIn", sourceName));
         return motors;
     }
 
@@ -99,7 +101,7 @@ public final class EngParser {
     /** Sérialisation au format RASP (export / cache local). */
     public static String toEng(Motor m) {
         StringBuilder sb = new StringBuilder();
-        sb.append("; ").append(m.getDisplayName()).append(" - exporté par RocketSim\n");
+        sb.append("; ").append(m.getDisplayName()).append(" - exported by RocketSim\n");
         sb.append(String.format(java.util.Locale.ROOT, "%s %.0f %.0f %s %.5f %.5f %s%n",
                 m.getDesignation().replace(' ', '_'), m.getDiameter() * 1000, m.getLength() * 1000,
                 m.getDelays() == null || m.getDelays().isBlank() ? "0" : m.getDelays(),

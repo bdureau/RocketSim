@@ -1,8 +1,11 @@
 package fr.rocketsim.desktop.viewmodel;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 import fr.rocketsim.core.RocketSimProject;
 import fr.rocketsim.core.control.AutoTuner;
 import fr.rocketsim.core.export.GainExporter;
+import fr.rocketsim.core.i18n.I18n;
 import fr.rocketsim.core.io.RocketLoader;
 import fr.rocketsim.core.mass.MassProperties;
 import fr.rocketsim.core.motor.Motor;
@@ -58,11 +61,50 @@ public final class MainViewModel {
     public final StringProperty report = new SimpleStringProperty("");
     public final BooleanProperty busy = new SimpleBooleanProperty(false);
     public final DoubleProperty progress = new SimpleDoubleProperty(0);
+    /**
+     * Langue demandée par l'utilisateur : "auto" (langue du PC) ou code ISO (en, fr, es, de, it).
+     * L'application écoute cette propriété pour reconstruire l'interface.
+     */
+    public final StringProperty languageChoice = new SimpleStringProperty("auto");
 
     private volatile SixDofSimulator running;
+    /** true tant que la fusée affichée est la fusée de démonstration (renommée au changement de langue). */
+    private boolean demoLoaded;
 
     public MainViewModel() {
         motors.setAll(project.getMotorDatabase().getAll());
+        project.getSimConfig().windSpeed = 2.0;   // valeur par défaut de l'interface
+    }
+
+    /**
+     * Reprise de l'état d'un ViewModel existant après un changement de langue :
+     * mêmes réglages, résultats recalculés pour être affichés dans la nouvelle langue.
+     */
+    public static MainViewModel after(MainViewModel old) {
+        MainViewModel vm = new MainViewModel();
+        RocketSimProject src = old.project;
+        RocketSimProject dst = vm.project;
+        dst.setMotor(src.getMotor());
+        dst.setMode(src.getMode());
+        dst.setTvc(src.getTvc());
+        dst.setFins(src.getFins());
+        dst.setSimConfig(src.getSimConfig());
+        dst.setTunerConfig(src.getTunerConfig());
+        dst.setRollAsymmetryCl0(src.getRollAsymmetryCl0());
+        dst.setMotorRollArm(src.getMotorRollArm());
+        dst.setCdMultiplier(src.getCdMultiplier());
+        vm.motors.setAll(src.getMotorDatabase().getAll());
+        for (Motor m : src.getMotorDatabase().getAll()) dst.getMotorDatabase().addMotor(m);
+        vm.demoLoaded = old.demoLoaded;
+        Rocket r = old.demoLoaded ? DemoRockets.tvcNoFins() : src.getRocket();
+        dst.setRocket(r);
+        vm.rocket.set(r);
+        vm.motor.set(src.getMotor());
+        vm.refreshInfo();
+        vm.status.set(tr("ui.status.language", I18n.nativeName(I18n.getLocale())));
+        if (old.result.get() != null) vm.runSimulation();
+        else if (old.tuning.get() != null) vm.runTune();
+        return vm;
     }
 
     public RocketSimProject getProject() { return project; }
@@ -71,18 +113,20 @@ public final class MainViewModel {
 
     public void loadDemo() {
         setRocket(DemoRockets.tvcNoFins());
+        demoLoaded = true;
         selectMotorByName("F10");
-        status.set("Fusée de démonstration chargée (TVC sans ailerons, instable).");
+        status.set(tr("ui.status.demo"));
     }
 
     public void loadRocket(File f) {
         try {
             Rocket r = RocketLoader.load(f);
             setRocket(r);
+            demoLoaded = false;
             if (r.getMotorDesignationHint() != null) selectMotorByName(r.getMotorDesignationHint());
-            status.set("Fusée importée : " + f.getName());
+            status.set(tr("ui.status.rocketImported", f.getName()));
         } catch (Exception e) {
-            status.set("Erreur d'import : " + e.getMessage());
+            status.set(tr("ui.status.importError", e.getMessage()));
         }
     }
 
@@ -112,28 +156,28 @@ public final class MainViewModel {
             List<Motor> list = project.getMotorDatabase().importFile(f);
             motors.setAll(project.getMotorDatabase().getAll());
             setMotor(list.get(0));
-            status.set(list.size() + " moteur(s) importé(s) depuis " + f.getName());
+            status.set(tr("ui.status.motorsImported", list.size(), f.getName()));
         } catch (Exception e) {
-            status.set("Erreur moteur : " + e.getMessage());
+            status.set(tr("ui.status.motorError", e.getMessage()));
         }
     }
 
     /** Recherche thrustcurve.org (thread de fond). */
     public void searchThrustCurve(String name, double diameterMm, Consumer<List<ThrustCurveClient.SearchHit>> onResult) {
         busy.set(true);
-        status.set("Recherche sur thrustcurve.org…");
+        status.set(tr("ui.status.tcSearching"));
         Thread th = new Thread(() -> {
             try {
                 List<ThrustCurveClient.SearchHit> hits = new ThrustCurveClient().search(name, null, diameterMm, 0);
                 Platform.runLater(() -> {
                     busy.set(false);
-                    status.set(hits.size() + " résultat(s) thrustcurve.org");
+                    status.set(tr("ui.status.tcResults", hits.size()));
                     onResult.accept(hits);
                 });
             } catch (Exception e) {
                 Platform.runLater(() -> {
                     busy.set(false);
-                    status.set("thrustcurve.org inaccessible : " + e.getMessage());
+                    status.set(tr("ui.status.tcUnreachable", e.getMessage()));
                 });
             }
         }, "thrustcurve-search");
@@ -151,12 +195,12 @@ public final class MainViewModel {
                     m.forEach(project.getMotorDatabase()::addMotor);
                     motors.setAll(project.getMotorDatabase().getAll());
                     setMotor(m.get(0));
-                    status.set("Courbe officielle téléchargée : " + m.get(0).getDisplayName());
+                    status.set(tr("ui.status.tcDownloaded", m.get(0).getDisplayName()));
                 });
             } catch (Exception e) {
                 Platform.runLater(() -> {
                     busy.set(false);
-                    status.set("Téléchargement impossible : " + e.getMessage());
+                    status.set(tr("ui.status.tcDownloadError", e.getMessage()));
                 });
             }
         }, "thrustcurve-download");
@@ -180,30 +224,27 @@ public final class MainViewModel {
             MassProperties m0 = v.getMassModel().at(0), m1 = v.getMassModel().at(m.getBurnTime());
             double cp = v.getAeroModel().coefficients(0, 0.1).xcpAlpha0();
             double d = v.getAeroModel().getRefDiameter();
-            rocketInfo.set(String.format(
-                    "%s%nL = %.0f mm   Ø = %.1f mm%nMasse : %.0f g → %.0f g%nCG : %.0f → %.0f mm   CP : %.0f mm%n" +
-                            "Marge statique : %.2f → %.2f cal%s%nIyy : %.2e kg·m²   Ixx : %.2e kg·m²%n" +
-                            "Bras de levier TVC : %.0f mm%n%s",
+            rocketInfo.set(tr("ui.info.rocket",
                     project.getRocket().getName(), project.getRocket().getLength() * 1000, d * 1000,
                     m0.mass() * 1000, m1.mass() * 1000, m0.cgX() * 1000, m1.cgX() * 1000, cp * 1000,
-                    (cp - m0.cgX()) / d, (cp - m1.cgX()) / d, cp < m0.cgX() ? "  ⚠ INSTABLE" : "",
+                    (cp - m0.cgX()) / d, (cp - m1.cgX()) / d, cp < m0.cgX() ? tr("ui.info.unstable") : "",
                     m0.iyy(), m0.ixx(), v.tvcLever(0) * 1000, m.toString()));
         } catch (Exception e) {
-            rocketInfo.set("Configuration invalide : " + e.getMessage());
+            rocketInfo.set(tr("ui.info.invalid", e.getMessage()));
         }
     }
 
     public void runTune() {
         if (busy.get()) return;
         busy.set(true);
-        status.set("Synthèse des gains…");
+        status.set(tr("ui.status.tuning"));
         Thread th = new Thread(() -> {
             try {
                 AutoTuner.Result r = project.tune();
                 Platform.runLater(() -> {
                     tuning.set(r);
                     busy.set(false);
-                    status.set(String.format("Gains calculés : %d points, fenêtre de contrôle garanti %.2f → %.2f s",
+                    status.set(tr("ui.status.tuned",
                             r.schedule().getPoints().size(), r.schedule().firstControllableTime(), r.lastControllableTime()));
                     report.set(buildReport(r, null));
                 });
@@ -219,16 +260,16 @@ public final class MainViewModel {
         if (busy.get()) return;
         busy.set(true);
         progress.set(0);
-        status.set("Simulation 6-DDL en cours…");
+        status.set(tr("ui.status.simulating"));
         frames.clear();
         Thread th = new Thread(() -> {
             try {
-                AutoTuner.Result tr = project.getTuning() != null && project.getVehicle() != null
+                AutoTuner.Result tun = project.getTuning() != null && project.getVehicle() != null
                         ? project.getTuning() : project.tune();
                 SixDofSimulator sim = project.createSimulator();
                 running = sim;
                 List<TelemetryFrame> buffer = new ArrayList<>();
-                final double estDuration = Math.max(5, tr.nominalApogeeTime() * 2.2);
+                final double estDuration = Math.max(5, tun.nominalApogeeTime() * 2.2);
                 sim.addListener(new TelemetryListener() {
                     int n;
 
@@ -243,23 +284,23 @@ public final class MainViewModel {
 
                     @Override
                     public void onEvent(FlightEvent e) {
-                        Platform.runLater(() -> status.set(e.type().label + " à t = " + String.format("%.2f s", e.t())));
+                        Platform.runLater(() -> status.set(tr("ui.status.event", e.type().label(), e.t())));
                     }
                 });
                 SimulationResult res = sim.run();
-                res.warnings.addAll(0, tr.warnings());
+                res.warnings.addAll(0, tun.warnings());
                 Platform.runLater(() -> {
                     running = null;
-                    tuning.set(tr);
+                    tuning.set(tun);
                     frames.setAll(buffer);
                     result.set(res);
                     playhead.set(0);
                     progress.set(1);
                     busy.set(false);
-                    report.set(buildReport(tr, res));
+                    report.set(buildReport(tun, res));
                     status.set(res.isStableFlight()
-                            ? String.format("Vol stable — apogée %.1f m", res.apogee)
-                            : String.format("Perte de stabilité à t = %.3f s (z = %.1f m) — apogée %.1f m",
+                            ? tr("ui.status.stable", res.apogee)
+                            : tr("ui.status.unstable",
                             res.instabilityTime, res.instabilityAltitude, res.apogee));
                 });
             } catch (Exception e) {
@@ -279,7 +320,7 @@ public final class MainViewModel {
         e.printStackTrace();
         Platform.runLater(() -> {
             busy.set(false);
-            status.set("Erreur : " + e.getMessage());
+            status.set(tr("ui.status.error", e.getMessage()));
         });
     }
 
@@ -290,22 +331,22 @@ public final class MainViewModel {
         report.set("");
     }
 
-    private String buildReport(AutoTuner.Result tr, SimulationResult r) {
+    private String buildReport(AutoTuner.Result tun, SimulationResult r) {
         StringBuilder sb = new StringBuilder();
         if (r != null) {
-            sb.append("═══ RÉSULTATS DU VOL 6-DDL ═══\n").append(r.summary()).append('\n');
-            sb.append("Événements :\n");
+            sb.append("═══ ").append(tr("ui.rep.flight")).append(" ═══\n").append(r.summary()).append('\n');
+            sb.append(tr("ui.rep.events")).append('\n');
             for (FlightEvent e : r.events) sb.append("  ").append(e).append('\n');
             sb.append('\n');
         }
-        sb.append("═══ SYNTHÈSE DE L'ASSERVISSEMENT ═══\n");
-        sb.append(String.format("Méthode : %s, mode : %s%n", project.getTunerConfig().method, project.getMode()));
-        sb.append(String.format("Apogée nominale (1-DDL vertical) : %.1f m à %.2f s%n", tr.nominalApogee(), tr.nominalApogeeTime()));
-        sb.append(String.format("Fenêtre de contrôle garanti : %.2f → %.2f s (burnout %.2f s)%n",
-                tr.schedule().firstControllableTime(), tr.lastControllableTime(), tr.burnoutTime()));
-        if (r == null) for (String w : tr.warnings()) sb.append("⚠ ").append(w).append('\n');
-        sb.append("\n═══ FUSÉE ═══\n").append(project.getRocket().describe());
-        sb.append("\nContributions aérodynamiques :\n").append(project.getVehicle().getAeroModel().describe(0.1));
+        sb.append("═══ ").append(tr("ui.rep.control")).append(" ═══\n");
+        sb.append(tr("ui.rep.method", project.getTunerConfig().method, project.getMode())).append('\n');
+        sb.append(tr("ui.rep.nominal", tun.nominalApogee(), tun.nominalApogeeTime())).append('\n');
+        sb.append(tr("ui.rep.window",
+                tun.schedule().firstControllableTime(), tun.lastControllableTime(), tun.burnoutTime()));
+        if (r == null) for (String w : tun.warnings()) sb.append("⚠ ").append(w).append('\n');
+        sb.append("\n═══ ").append(tr("ui.rep.rocket")).append(" ═══\n").append(project.getRocket().describe());
+        sb.append('\n').append(tr("ui.rep.aero")).append('\n').append(project.getVehicle().getAeroModel().describe(0.1));
         return sb.toString();
     }
 
@@ -316,7 +357,7 @@ public final class MainViewModel {
     public void exportJson(File f) { write(f, () -> GainExporter.toJson(tuningOrTune().schedule(), project.getVehicle())); }
 
     public void exportCsv(File f) {
-        if (result.get() == null) { status.set("Aucune simulation à exporter"); return; }
+        if (result.get() == null) { status.set(tr("ui.status.noSim")); return; }
         write(f, () -> GainExporter.telemetryCsv(result.get()));
     }
 
@@ -334,11 +375,11 @@ public final class MainViewModel {
     private void write(File f, Gen g) {
         try {
             Files.writeString(f.toPath(), g.get(), StandardCharsets.UTF_8);
-            status.set("Exporté : " + f.getAbsolutePath());
+            status.set(tr("ui.status.exported", f.getAbsolutePath()));
         } catch (IOException e) {
-            status.set("Écriture impossible : " + e.getMessage());
+            status.set(tr("ui.status.writeError", e.getMessage()));
         } catch (Exception e) {
-            status.set("Export impossible : " + e.getMessage());
+            status.set(tr("ui.status.exportError", e.getMessage()));
         }
     }
 

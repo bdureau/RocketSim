@@ -1,5 +1,7 @@
 package fr.rocketsim.core.io;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 import fr.rocketsim.core.rocket.AxisymmetricComponent;
 import fr.rocketsim.core.rocket.BodyTube;
 import fr.rocketsim.core.rocket.FinSet;
@@ -46,12 +48,12 @@ public final class OrkParser {
         Document doc = XmlUtil.parse(new ByteArrayInputStream(xml));
         Element root = doc.getDocumentElement();
         if (!root.getTagName().equalsIgnoreCase("openrocket"))
-            throw new IOException("Ce fichier n'est pas un document OpenRocket (racine <" + root.getTagName() + ">)");
+            throw new IOException(tr("err.notOpenRocket", root.getTagName()));
         Element r = XmlUtil.child(root, "rocket");
-        if (r == null) throw new IOException("Élément <rocket> introuvable");
+        if (r == null) throw new IOException(tr("err.noRocketElement"));
         rocket = new Rocket();
         rocket.setSourceFile(src);
-        rocket.setName(XmlUtil.text(r, "name", "Fusée OpenRocket"));
+        rocket.setName(XmlUtil.text(r, "name", "OpenRocket"));
         Element subs = XmlUtil.child(r, "subcomponents");
         double cursor = 0;
         int stages = 0;
@@ -63,7 +65,7 @@ public final class OrkParser {
                 if (c == null) {
                     String tag = e.getTagName().toLowerCase(Locale.ROOT);
                     if (tag.contains("pod") || tag.contains("parallel"))
-                        rocket.warn("Booster / pod '" + XmlUtil.text(e, "name", tag) + "' ignoré (non supporté)");
+                        rocket.warn(tr("warn.podIgnored", XmlUtil.text(e, "name", tag)));
                     continue;
                 }
                 c.setXTop(cursor);
@@ -72,8 +74,8 @@ public final class OrkParser {
                 parseChildren(e, c);
             }
         }
-        if (stages > 1) rocket.warn(stages + " étages détectés : simulés comme un seul corps (pas de séparation).");
-        if (rocket.getSections().isEmpty()) throw new IOException("Aucun composant de structure trouvé");
+        if (stages > 1) rocket.warn(tr("warn.stages", stages));
+        if (rocket.getSections().isEmpty()) throw new IOException(tr("err.noStructure"));
         resolveAutoRadii();
         return rocket;
     }
@@ -92,7 +94,7 @@ public final class OrkParser {
                     if (n.endsWith(".xml") || fallback == null) fallback = data;
                 }
                 if (fallback != null) return fallback;
-                throw new IOException("Archive .ork vide");
+                throw new IOException(tr("err.emptyArchive"));
             }
         }
         if (raw.length > 2 && (raw[0] & 0xff) == 0x1f && (raw[1] & 0xff) == 0x8b) {
@@ -252,7 +254,7 @@ public final class OrkParser {
                 break;
             }
             case "tubefinset":
-                rocket.warn("Ailerons tubulaires '" + name + "' ignorés (non supportés)");
+                rocket.warn(tr("warn.tubeFins", name));
                 return null;
             case "innertube": {
                 RingComponent r = new RingComponent(name, RingComponent.Kind.INNER_TUBE);
@@ -302,7 +304,7 @@ public final class OrkParser {
                 break;
             }
             case "masscomponent": {
-                c = new MassObject(name, "Masse", XmlUtil.num(e, "mass", 0),
+                c = new MassObject(name, "mass", XmlUtil.num(e, "mass", 0),
                         XmlUtil.num(e, "packedlength", 0.02), XmlUtil.num(e, "packedradius", 0.01));
                 break;
             }
@@ -312,37 +314,37 @@ public final class OrkParser {
                 double lineDens = matDensity(e, "linematerial", 0.0005);
                 double lines = XmlUtil.num(e, "linecount", 6) * XmlUtil.num(e, "linelength", 0.3);
                 double m = Math.PI * d * d / 4 * surf + lines * lineDens;
-                c = new MassObject(name, "Parachute", m, XmlUtil.num(e, "packedlength", 0.03),
+                c = new MassObject(name, "parachute", m, XmlUtil.num(e, "packedlength", 0.03),
                         XmlUtil.num(e, "packedradius", 0.01));
                 break;
             }
             case "streamer": {
                 double m = XmlUtil.num(e, "striplength", 0.5) * XmlUtil.num(e, "stripwidth", 0.05)
                         * matDensity(e, "material", 0.05);
-                c = new MassObject(name, "Banderole", m, XmlUtil.num(e, "packedlength", 0.03),
+                c = new MassObject(name, "streamer", m, XmlUtil.num(e, "packedlength", 0.03),
                         XmlUtil.num(e, "packedradius", 0.01));
                 break;
             }
             case "shockcord": {
                 double m = XmlUtil.num(e, "cordlength", 0.5) * matDensity(e, "material", 0.003);
-                c = new MassObject(name, "Sangle", m, XmlUtil.num(e, "packedlength", 0.02),
+                c = new MassObject(name, "shockcord", m, XmlUtil.num(e, "packedlength", 0.02),
                         XmlUtil.num(e, "packedradius", 0.008));
                 break;
             }
             case "railbutton": {
                 int n = (int) XmlUtil.num(e, "instancecount", 2);
-                c = new MassObject(name, "Patin rail", 0.002 * n, 0.01, 0.005);
+                c = new MassObject(name, "railbutton", 0.002 * n, 0.01, 0.005);
                 break;
             }
             default:
                 // Composant inconnu : on conserve au moins sa masse surchargée
                 double om = XmlUtil.num(e, "overridemass", Double.NaN);
                 if (!Double.isNaN(om)) {
-                    c = new MassObject(name, "Masse", om, XmlUtil.num(e, "length", 0.02), 0.01);
-                    rocket.warn("Composant '" + tag + "' importé comme masse ponctuelle");
+                    c = new MassObject(name, "mass", om, XmlUtil.num(e, "length", 0.02), 0.01);
+                    rocket.warn(tr("warn.asPointMass", tag));
                     break;
                 }
-                if (!tag.equals("name") && !tag.equals("comment")) rocket.warn("Composant '" + tag + "' ignoré");
+                if (!tag.equals("name") && !tag.equals("comment")) rocket.warn(tr("warn.componentIgnored", tag));
                 return null;
         }
         common(e, c);
@@ -443,7 +445,7 @@ public final class OrkParser {
                 if (Double.isNaN(a.getForeRadius())) a.setForeRadius(c instanceof NoseCone ? 0 : 0.0125);
                 if (Double.isNaN(a.getAftRadius()) || a.getAftRadius() <= 0) {
                     a.setAftRadius(0.0125);
-                    rocket.warn("Rayon de '" + c.getName() + "' indéterminé : 12,5 mm utilisés");
+                    rocket.warn(tr("warn.radiusUnknown", c.getName()));
                 }
                 if (c instanceof BodyTube b) b.setRadius(b.getAftRadius());
             }

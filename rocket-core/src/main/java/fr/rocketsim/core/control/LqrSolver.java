@@ -1,5 +1,7 @@
 package fr.rocketsim.core.control;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 import fr.rocketsim.core.math.Matrix;
 
 /**
@@ -55,7 +57,7 @@ public final class LqrSolver {
             if (Double.isFinite(res2) && res2 < res) { P = P2; res = res2; }
         }
         if (!Double.isFinite(res) || res > 1e-4 * Math.max(1, Q.normFrobenius() + P.normFrobenius()))
-            throw new ArithmeticException("Riccati : convergence insuffisante (résidu " + res + ")");
+            throw new ArithmeticException(tr("err.riccati", res));
         return P;
     }
 

@@ -1,5 +1,7 @@
 package fr.rocketsim.core.rocket;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -8,7 +10,7 @@ import java.util.List;
  * (ogive, tubes, transitions) portant leurs sous-composants.
  */
 public final class Rocket {
-    private String name = "Fusée";
+    private String name = tr("rocket.defaultName");
     private final List<RocketComponent> sections = new ArrayList<>();
     private final List<String> warnings = new ArrayList<>();
     private String motorDesignationHint;
@@ -86,8 +88,7 @@ public final class Rocket {
 
     public String describe() {
         StringBuilder sb = new StringBuilder();
-        sb.append("Fusée : ").append(name).append(String.format("  (L = %.3f m, Ø ref = %.1f mm, masse sèche = %.1f g)%n",
-                getLength(), getReferenceRadius() * 2000, getDryMass() * 1000));
+        sb.append(tr("rocket.describe", name, getLength(), getReferenceRadius() * 2000, getDryMass() * 1000)).append('\n');
         for (RocketComponent c : getAllComponents()) {
             int depth = 0;
             for (RocketComponent p = c.getParent(); p != null; p = p.getParent()) depth++;

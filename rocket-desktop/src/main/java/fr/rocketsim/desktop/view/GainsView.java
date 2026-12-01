@@ -1,5 +1,7 @@
 package fr.rocketsim.desktop.view;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 import fr.rocketsim.core.control.AutoTuner;
 import fr.rocketsim.core.control.GainPoint;
 import javafx.beans.property.ReadOnlyObjectWrapper;
@@ -28,19 +30,19 @@ public final class GainsView extends SplitPane {
         col("q (Pa)", g -> f(g.dynPressure(), 0));
         col("F (N)", g -> f(g.thrust(), 2));
         col("Iyy (kg·m²)", g -> String.format(Locale.ROOT, "%.3e", g.iyy()));
-        col("Marge (cal)", g -> f(g.staticMarginCal(), 2));
+        col(tr("ui.gains.col.margin"), g -> f(g.staticMarginCal(), 2));
         col("a (1/s²)", g -> f(g.a(), 2));
         col("b (1/s²)", g -> f(g.b(), 2));
         col("Kp", g -> f(g.kp(), 4));
         col("Ki", g -> f(g.ki(), 4));
         col("Kd", g -> f(g.kd(), 4));
-        col("Kp roulis", g -> f(g.kpRoll(), 4));
-        col("Kd roulis", g -> f(g.kdRoll(), 4));
+        col(tr("ui.gains.col.kpRoll"), g -> f(g.kpRoll(), 4));
+        col(tr("ui.gains.col.kdRoll"), g -> f(g.kdRoll(), 4));
         col("ωn (rad/s)", g -> f(g.naturalFreq(), 1));
-        col("MP (°)", g -> f(g.phaseMarginDeg(), 1));
-        col("MG (dB)", g -> f(g.gainMarginDb(), 1));
-        col("Marge retard (ms)", g -> f(g.delayMarginMs(), 1));
-        col("Note", GainPoint::note);
+        col(tr("ui.gains.col.pm"), g -> f(g.phaseMarginDeg(), 1));
+        col(tr("ui.gains.col.gm"), g -> f(g.gainMarginDb(), 1));
+        col(tr("ui.gains.col.delay"), g -> f(g.delayMarginMs(), 1));
+        col(tr("ui.gains.col.note"), GainPoint::note);
         table.setRowFactory(tv -> new TableRow<>() {
             @Override
             protected void updateItem(GainPoint item, boolean empty) {
@@ -51,8 +53,8 @@ public final class GainsView extends SplitPane {
                 else if (!item.closedLoopStable() || item.phaseMarginDeg() < 30) getStyleClass().add("row-warn");
             }
         });
-        gainChart = chart("Gains séquencés (δ en rad par rad)");
-        plantChart = chart("Modèle linéarisé θ̈ = aθ + cθ̇ + bδ");
+        gainChart = chart(tr("ui.gains.chart.gains"));
+        plantChart = chart(tr("ui.gains.chart.plant"));
         SplitPane charts = new SplitPane(gainChart, plantChart);
         getItems().addAll(table, charts);
         setDividerPositions(0.55);
@@ -89,9 +91,9 @@ public final class GainsView extends SplitPane {
         gainChart.getData().add(series("Kp", r, GainPoint::kp));
         gainChart.getData().add(series("Ki", r, GainPoint::ki));
         gainChart.getData().add(series("Kd", r, GainPoint::kd));
-        plantChart.getData().add(series("a (instabilité)", r, GainPoint::a));
-        plantChart.getData().add(series("b (autorité)", r, GainPoint::b));
-        plantChart.getData().add(series("c (amortissement)", r, GainPoint::c));
+        plantChart.getData().add(series(tr("ui.gains.series.a"), r, GainPoint::a));
+        plantChart.getData().add(series(tr("ui.gains.series.b"), r, GainPoint::b));
+        plantChart.getData().add(series(tr("ui.gains.series.c"), r, GainPoint::c));
     }
 
     private static XYChart.Series<Number, Number> series(String name, AutoTuner.Result r, Function<GainPoint, Double> f) {

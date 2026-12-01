@@ -1,5 +1,7 @@
 package fr.rocketsim.core.motor;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 import fr.rocketsim.core.io.MiniJson;
 
 import java.io.ByteArrayInputStream;
@@ -84,7 +86,7 @@ public final class ThrustCurveClient {
         Object resp = MiniJson.parse(post("download.json", MiniJson.write(req)));
         Object results = ((Map<?, ?>) resp).get("results");
         if (!(results instanceof List<?> list) || list.isEmpty())
-            throw new IOException("Aucune donnée téléchargeable pour " + motorId);
+            throw new IOException(tr("err.noDownload", motorId));
         List<Motor> motors = new ArrayList<>();
         for (Object o : list) {
             Map<?, ?> m = (Map<?, ?>) o;
@@ -96,7 +98,7 @@ public final class ThrustCurveClient {
             }
             break; // la première courbe (la plus pertinente) suffit
         }
-        if (motors.isEmpty()) throw new IOException("Fichier RASP vide pour " + motorId);
+        if (motors.isEmpty()) throw new IOException(tr("err.emptyRasp", motorId));
         return motors;
     }
 

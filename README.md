@@ -47,6 +47,18 @@ La fusée tient la verticale à ±1,2° pendant toute la combustion, puis diverg
 
 ---
 
+## Langues de l'interface
+
+L'application et la ligne de commande sont disponibles en **anglais, français, espagnol, allemand et italien**.
+* Au premier lancement, la langue est **celle du PC** (anglais si elle n'est pas prise en charge).
+* Le sélecteur **Langue** en haut du panneau de configuration change la langue à chaud : les réglages sont conservés et les résultats sont recalculés dans la nouvelle langue. Le choix est mémorisé (`java.util.prefs`).
+* Ligne de commande : `--lang en|fr|es|de|it`. Lancement forcé de l'interface : `-Drocketsim.lang=de`.
+* Les textes sont dans `rocket-core/src/main/resources/fr/rocketsim/core/i18n/messages_xx.properties`, **générés** à partir des tables `tools/i18n/core_texts.py` et `tools/i18n/ui_texts.py` par `python3 tools/i18n/generate_bundles.py`. Ce script vérifie aussi que chaque clé utilisée dans le code existe et que les marqueurs `%s`/`%.2f` sont identiques dans les 5 langues. Pour ajouter une langue, ajoutez une colonne aux tables puis la locale dans `I18n.SUPPORTED`.
+* Le module `rocket-core` reste en Java pur : `ResourceBundle` standard, compatible Android.
+* Les fichiers exportés (.h, .json, .csv) gardent un format neutre (point décimal, commentaires du .h en anglais).
+
+---
+
 ## 2. Architecture
 
 ```
@@ -147,7 +159,7 @@ rocketsim/
 ---
 
 ## 5. Vérifications effectuées
-* 19 tests JUnit 5, tous au vert : quaternions, inverse et déterminant, **LQR du double intégrateur contre la solution analytique K = [1, √3]**, Routh-Hurwitz du pendule inversé, racines de polynômes, détection d'une latence excessive, parseurs .eng / .rse / .ork / .rkt, **Barrowman**, ISA, JSON. Côté vol : une fusée passive instable bascule ; en TVC, vol stable propulsé puis perte après le burnout ; en hybride, vol stable jusqu'à l'apogée ; **l'apogée 6-DDL concorde à 2 % près avec la trajectoire verticale RK4 indépendante**.
+* 22 tests JUnit 5, tous au vert (dont la cohérence des 5 fichiers de langue) : quaternions, inverse et déterminant, **LQR du double intégrateur contre la solution analytique K = [1, √3]**, Routh-Hurwitz du pendule inversé, racines de polynômes, détection d'une latence excessive, parseurs .eng / .rse / .ork / .rkt, **Barrowman**, ISA, JSON. Côté vol : une fusée passive instable bascule ; en TVC, vol stable propulsé puis perte après le burnout ; en hybride, vol stable jusqu'à l'apogée ; **l'apogée 6-DDL concorde à 2 % près avec la trajectoire verticale RK4 indépendante**.
 * L'en-tête `.h` exporté a été compilé et exécuté avec gcc.
 * L'interface a été lancée sous un affichage virtuel, avec les captures ci-dessus.
 

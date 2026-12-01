@@ -1,5 +1,7 @@
 package fr.rocketsim.core.sim;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,18 +29,14 @@ public final class SimulationResult {
 
     public String summary() {
         StringBuilder sb = new StringBuilder();
-        sb.append(String.format("Apogée              : %.1f m à t = %.2f s%n", apogee, apogeeTime));
-        sb.append(String.format("Vitesse max         : %.1f m/s (Mach %.2f), q max = %.0f Pa, a max = %.1f g%n",
-                maxSpeed, maxMach, maxQ, maxAcceleration / 9.80665));
-        sb.append(String.format("Sortie de rampe     : %.1f m/s%n", railExitSpeed));
-        sb.append(String.format("Extinction moteur   : t = %.2f s, z = %.1f m, V = %.1f m/s%n", burnoutTime,
-                burnoutAltitude, burnoutSpeed));
-        sb.append(String.format("Inclinaison max (propulsé) : %.2f°, braquage TVC max : %.2f°, saturation : %.1f %%%n",
-                maxTiltPoweredDeg, maxTvcDeflectionDeg, tvcSaturationFraction * 100));
-        if (isStableFlight()) sb.append("Stabilité           : aucune perte de contrôle détectée avant l'apogée\n");
-        else sb.append(String.format("PERTE DE STABILITÉ  : t_instable = %.3f s, z_instable = %.1f m (%s)%n",
-                instabilityTime, instabilityAltitude, instabilityCause));
-        sb.append(String.format("Durée de vol        : %.1f s, distance d'impact : %.0f m%n", flightTime, landingDistance));
+        sb.append(tr("summary.apogee", apogee, apogeeTime)).append('\n');
+        sb.append(tr("summary.maxSpeed", maxSpeed, maxMach, maxQ, maxAcceleration / 9.80665)).append('\n');
+        sb.append(tr("summary.railExit", railExitSpeed)).append('\n');
+        sb.append(tr("summary.burnout", burnoutTime, burnoutAltitude, burnoutSpeed)).append('\n');
+        sb.append(tr("summary.tilt", maxTiltPoweredDeg, maxTvcDeflectionDeg, tvcSaturationFraction * 100)).append('\n');
+        if (isStableFlight()) sb.append(tr("summary.stable")).append('\n');
+        else sb.append(tr("summary.unstable", instabilityTime, instabilityAltitude, instabilityCause)).append('\n');
+        sb.append(tr("summary.duration", flightTime, landingDistance)).append('\n');
         for (String w : warnings) sb.append("⚠ ").append(w).append('\n');
         return sb.toString();
     }

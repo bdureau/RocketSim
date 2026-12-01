@@ -1,5 +1,7 @@
 package fr.rocketsim.desktop.view;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 import fr.rocketsim.core.sim.SimulationResult;
 import fr.rocketsim.core.sim.TelemetryFrame;
 import fr.rocketsim.desktop.viewmodel.MainViewModel;
@@ -46,14 +48,14 @@ public final class MainView extends BorderPane {
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         SplitPane flight = new SplitPane(view3d, new TelemetrySidePanel());
         flight.setDividerPositions(0.72);
-        Tab t3d = new Tab("Vol 3D", flight);
-        Tab tTel = new Tab("Télémétrie", dashboard);
-        Tab tGains = new Tab("Gains (auto-tuner)", gains);
+        Tab t3d = new Tab(tr("ui.tab.3d"), flight);
+        Tab tTel = new Tab(tr("ui.tab.telemetry"), dashboard);
+        Tab tGains = new Tab(tr("ui.tab.gains"), gains);
         TextArea report = new TextArea();
         report.setEditable(false);
         report.getStyleClass().add("mono");
         report.textProperty().bind(vm.report);
-        Tab tRep = new Tab("Rapport", report);
+        Tab tRep = new Tab(tr("ui.tab.report"), report);
         tabs.getTabs().addAll(t3d, tTel, tGains, tRep);
         // -Drocketsim.tab=N : onglet affiché au démarrage ; -Drocketsim.seek=t : position de lecture
         tabs.getSelectionModel().select(Integer.getInteger("rocketsim.tab", 0));
@@ -71,9 +73,9 @@ public final class MainView extends BorderPane {
         spd.getItems().addAll("x0.25", "x0.5", "x1", "x2", "x5");
         spd.setValue("x1");
         spd.valueProperty().addListener((o, a, b) -> speed = Double.parseDouble(b.substring(1)));
-        Button toBurnout = new Button("→ Burnout");
+        Button toBurnout = new Button(tr("ui.btn.toBurnout"));
         toBurnout.setOnAction(e -> seekEvent(true));
-        Button toInstab = new Button("→ Instabilité");
+        Button toInstab = new Button(tr("ui.btn.toInstab"));
         toInstab.setOnAction(e -> seekEvent(false));
         HBox.setHgrow(timeline, Priority.ALWAYS);
         timeline.valueProperty().addListener((o, a, b) -> showIndex(b.intValue()));
@@ -115,6 +117,10 @@ public final class MainView extends BorderPane {
         });
         vm.result.addListener((o, a, r) ->
                 dashboard.setData(vm.frames, r, vm.getProject().getTvc().maxDeflectionDeg));
+
+        // État initial (vue reconstruite après un changement de langue)
+        rebuild3d();
+        gains.setResult(vm.tuning.get());
 
         new AnimationTimer() {
             long last = -1;
@@ -190,13 +196,8 @@ public final class MainView extends BorderPane {
         }
 
         void update(TelemetryFrame f) {
-            text.setText(String.format(
-                    "Phase : %s%n%nPosition (m)%n  E %8.1f%n  N %8.1f%n  z %8.1f%n%nVitesse (m/s)%n  |V| air %6.1f%n  v_z %8.1f%n" +
-                            "%nMach %.3f%nq = %.0f Pa%nα = %.2f°%n%nAttitude (°)%n  Tangage %7.2f%n  Lacet   %7.2f%n" +
-                            "  Roulis  %7.1f%n  Inclin. %7.2f%n%nω corps (°/s)%n  p %7.1f%n  q %7.1f%n  r %7.1f%n" +
-                            "%nTVC cmd %+.2f° / %+.2f°%nTVC réel %+.2f° / %+.2f°%nGouvernes %+.1f %+.1f %+.1f %+.1f%n" +
-                            "%nPoussée %.2f N%nMasse %.1f g%nCG %.1f mm  CP %.1f mm%nMarge %.2f cal%nCd %.3f%n" +
-                            "%nGains Kp %.4f%n      Ki %.4f%n      Kd %.4f",
+            text.setText(String.format(fr.rocketsim.core.i18n.I18n.getLocale(), 
+                    tr("ui.side.format"),
                     f.phase(), f.position().x, f.position().y, f.position().z, f.airspeed(), f.verticalSpeed(),
                     f.mach(), f.dynamicPressure(), f.alphaDeg(), f.pitchDeg(), f.yawDeg(), f.rollDeg(), f.tiltDeg(),
                     Math.toDegrees(f.angularRate().x), Math.toDegrees(f.angularRate().y), Math.toDegrees(f.angularRate().z),

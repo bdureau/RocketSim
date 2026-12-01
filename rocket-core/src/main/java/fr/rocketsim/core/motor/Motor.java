@@ -1,5 +1,7 @@
 package fr.rocketsim.core.motor;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 import java.util.Arrays;
 
 /**
@@ -27,7 +29,7 @@ public final class Motor {
                  double propellantMass, double totalMass, String delays,
                  double[] time, double[] thrust, double[] massCurve, boolean approximate, String source) {
         if (time.length != thrust.length || time.length < 2)
-            throw new IllegalArgumentException("Courbe de poussée invalide pour " + designation);
+            throw new IllegalArgumentException(tr("err.thrustCurve", designation));
         this.manufacturer = manufacturer;
         this.designation = designation;
         this.diameter = diameter;
@@ -141,7 +143,7 @@ public final class Motor {
     public String getSource() { return source; }
 
     public String getDisplayName() {
-        return manufacturer + " " + designation + (approximate ? " (approx.)" : "");
+        return manufacturer + " " + designation + (approximate ? tr("motor.approxSuffix") : "");
     }
 
     @Override
@@ -150,6 +152,6 @@ public final class Motor {
                         "tb=%.2f s, m_prop=%.1f g, m_tot=%.1f g%s",
                 manufacturer, designation, diameter * 1000, length * 1000, getTotalImpulse(), getImpulseClass(),
                 getAverageThrust(), getMaxThrust(), getBurnTime(), propellantMass * 1000, totalMass * 1000,
-                approximate ? " [courbe approximative]" : "");
+                approximate ? tr("motor.approxCurve") : "");
     }
 }

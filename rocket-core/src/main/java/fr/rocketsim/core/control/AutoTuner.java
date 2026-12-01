@@ -1,5 +1,7 @@
 package fr.rocketsim.core.control;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 import fr.rocketsim.core.actuator.ControlMode;
 import fr.rocketsim.core.env.Atmosphere;
 import fr.rocketsim.core.math.Matrix;
@@ -77,9 +79,7 @@ public final class AutoTuner {
             points.add(gp);
             if (gp.controllable()) lastGood = gp;
             if (Math.abs(t - tb) < cfg.sampleInterval / 2 && mode == ControlMode.TVC) {
-                warnings.add(String.format("TVC seul : au burnout (t = %.2f s), dérive de roulis estimée %.0f° " +
-                        "(vitesse %.0f°/s) due aux asymétries ; le roulis n'est pas contrôlable avec un seul moteur " +
-                        "à cardan. Ajoutez des micro-ailerons, des propulseurs de roulis (gaz froid) ou passez en mode hybride.",
+                warnings.add(tr("warn.tvcRoll",
                         t, Math.toDegrees(rollAngle), Math.toDegrees(rollRate)));
             }
         }
@@ -90,23 +90,19 @@ public final class AutoTuner {
         // ---------------- diagnostics
         double lastCtrl = sched.lastControllableTime();
         if (mode == ControlMode.TVC) {
-            warnings.add(String.format("Après l'extinction moteur (t = %.2f s) le TVC n'a plus d'autorité : " +
-                    "une fusée sans ailerons (CP devant le CG) va diverger en phase balistique.", tb));
+            warnings.add(tr("warn.tvcAfterBurnout", tb));
         }
         if (mode == ControlMode.NONE)
-            warnings.add("Mode passif : aucun gain calculé, la simulation montre le comportement naturel.");
+            warnings.add(tr("warn.passive"));
         boolean anyUnstable = points.stream().anyMatch(g -> g.controllable() && !g.closedLoopStable());
         if (anyUnstable)
-            warnings.add("Certains points restent instables en boucle fermée avec la latence configurée : " +
-                    "réduisez la latence, augmentez la fréquence de boucle ou le débattement.");
+            warnings.add(tr("warn.unstableLatency"));
         double minSm = points.stream().mapToDouble(GainPoint::staticMarginCal).min().orElse(0);
         if (minSm < 0)
-            warnings.add(String.format("Marge statique minimale %.2f calibres : fusée aérodynamiquement instable " +
-                    "(le contrôle actif est indispensable).", minSm));
+            warnings.add(tr("warn.minStaticMargin", minSm));
         for (GainPoint g : points) {
             if (g.controllable() && g.a() > 0 && g.b() * Math.toRadians(maxDeflection(mode, g.thrust() > 0)) < 2 * g.a() * Math.toRadians(5)) {
-                warnings.add(String.format("Autorité faible à t = %.2f s (q = %.0f Pa) : le débattement maximal ne " +
-                        "compense que %.1f° d'incidence.", g.t(), g.dynPressure(),
+                warnings.add(tr("warn.lowAuthority", g.t(), g.dynPressure(),
                         Math.toDegrees(g.b() * Math.toRadians(maxDeflection(mode, g.thrust() > 0)) / g.a())));
                 break;
             }
@@ -161,8 +157,8 @@ public final class AutoTuner {
         LoopAnalysis la = null;
         String note;
         if (!hasAuthority) {
-            note = mode == ControlMode.NONE ? "passif"
-                    : !thrusting && mode == ControlMode.TVC ? "TVC sans poussée" : "autorité insuffisante";
+            note = mode == ControlMode.NONE ? tr("note.passive")
+                    : !thrusting && mode == ControlMode.TVC ? tr("note.tvcNoThrust") : tr("note.noAuthority");
         } else {
             double[] best = cfg.method == TunerConfig.Method.LQR
                     ? lqrIterate(a, b, c, tau, servoT, umaxDeg) : polePlacementIterate(a, b, c, tau, servoT);
@@ -174,10 +170,10 @@ public final class AutoTuner {
             double a1 = b * kd - c, a2 = b * kp - a;
             wn = Math.sqrt(Math.max(a2, 0));
             zeta = wn > 0 ? a1 / (2 * wn) : 0;
-            note = la.stable ? (la.phaseMarginDeg >= cfg.targetPhaseMarginDeg ? "OK" : "marge de phase faible")
-                    : "instable (latence)";
+            note = la.stable ? (la.phaseMarginDeg >= cfg.targetPhaseMarginDeg ? tr("note.ok") : tr("note.lowPm"))
+                    : tr("note.unstableLatency");
             // Gains "au mieux" conservés : le régulateur continue d'agir mais la tenue n'est pas garantie
-            if (!controllable) note = "autorité limitée (" + note + ")";
+            if (!controllable) note = tr("note.limitedAuthority", note);
         }
 
         // ---------------- roulis

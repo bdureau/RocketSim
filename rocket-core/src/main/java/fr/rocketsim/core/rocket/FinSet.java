@@ -1,5 +1,7 @@
 package fr.rocketsim.core.rocket;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 /**
  * Jeu d'ailerons trapézoïdaux (les ailerons elliptiques et libres sont
  * convertis en trapèze équivalent de même surface et même envergure).
@@ -93,5 +95,5 @@ public final class FinSet extends RocketComponent {
     public void setBodyRadius(double r) { bodyRadius = r; }
 
     @Override
-    public String getTypeName() { return "Ailerons"; }
+    public String getTypeName() { return tr("type.fins"); }
 }

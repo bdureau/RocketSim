@@ -1,5 +1,7 @@
 package fr.rocketsim.core.rocket;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 /**
  * Composant annulaire générique : tube interne, porte-moteur, bague de centrage,
  * cloison (bulkhead, rayon intérieur nul), coupleur, butée moteur, tube de guidage.
@@ -68,12 +70,12 @@ public final class RingComponent extends RocketComponent implements MotorMountab
     @Override
     public String getTypeName() {
         switch (kind) {
-            case CENTERING_RING: return "Bague";
-            case BULKHEAD: return "Cloison";
-            case COUPLER: return "Coupleur";
-            case ENGINE_BLOCK: return "Butée moteur";
-            case LAUNCH_LUG: return "Tube guidage";
-            default: return motorMount ? "Porte-moteur" : "Tube interne";
+            case CENTERING_RING: return tr("type.centeringRing");
+            case BULKHEAD: return tr("type.bulkhead");
+            case COUPLER: return tr("type.coupler");
+            case ENGINE_BLOCK: return tr("type.engineBlock");
+            case LAUNCH_LUG: return tr("type.launchLug");
+            default: return motorMount ? tr("type.motorMount") : tr("type.innerTube");
         }
     }
 }

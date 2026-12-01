@@ -1,5 +1,7 @@
 package fr.rocketsim.core.sim;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 import fr.rocketsim.core.aero.AeroModel;
 import fr.rocketsim.core.control.GainPoint;
 import fr.rocketsim.core.control.GainSchedule;
@@ -131,7 +133,7 @@ public final class SixDofSimulator {
             vel = new Vec3(y[VX], y[VX + 1], y[VX + 2]);
             double speed = vel.norm();
             if (!isFinite(y)) {
-                res.warnings.add("Divergence numérique à t = " + String.format("%.3f", t) + " s");
+                res.warnings.add(tr("sim.warn.divergence", t));
                 break;
             }
 
@@ -148,8 +150,7 @@ public final class SixDofSimulator {
                 y[WX + 1] += Math.toRadians(cfg.tipOffRateDegS);
                 emitEvent(res, new FlightEvent(FlightEvent.Type.RAIL_EXIT, t, pos.z, speed, null));
                 if (speed < 12)
-                    res.warnings.add(String.format("Vitesse de sortie de rampe faible (%.1f m/s) : typique d'un " +
-                            "moteur Long Burn, le contrôle actif est alors indispensable.", speed));
+                    res.warnings.add(tr("sim.warn.lowRail", speed));
             }
             if (!burnout && t >= motor.getBurnTime()) {
                 burnout = true;
@@ -176,17 +177,17 @@ public final class SixDofSimulator {
             if (!instab && railExit && !apogee) {
                 String cause = null;
                 double rate = Math.hypot(y[WX + 1], y[WX + 2]);
-                if (tilt > cfg.instabilityTiltDeg) cause = String.format("inclinaison %.1f° > %.0f°", tilt, cfg.instabilityTiltDeg);
+                if (tilt > cfg.instabilityTiltDeg) cause = tr("sim.cause.tilt", tilt, cfg.instabilityTiltDeg);
                 else if (d.airspeed > cfg.instabilityMinSpeed && Math.toDegrees(d.alpha) > cfg.instabilityAlphaDeg)
-                    cause = String.format("incidence %.1f° > %.0f°", Math.toDegrees(d.alpha), cfg.instabilityAlphaDeg);
+                    cause = tr("sim.cause.alpha", Math.toDegrees(d.alpha), cfg.instabilityAlphaDeg);
                 else if (Math.toDegrees(rate) > cfg.instabilityRateDegS)
-                    cause = String.format("vitesse angulaire %.0f°/s divergente", Math.toDegrees(rate));
+                    cause = tr("sim.cause.rate", Math.toDegrees(rate));
                 if (cause != null) {
                     instab = true;
                     res.instabilityTime = t;
                     res.instabilityAltitude = pos.z;
-                    res.instabilityCause = cause + (burnout ? String.format(", %.2f s après l'extinction", t - res.burnoutTime)
-                            : " (phase propulsée)");
+                    res.instabilityCause = cause + (burnout ? tr("sim.cause.afterBurnout", t - res.burnoutTime)
+                            : tr("sim.cause.powered"));
                     emitEvent(res, new FlightEvent(FlightEvent.Type.INSTABILITY, t, pos.z, speed, cause));
                 }
             }
@@ -212,9 +213,9 @@ public final class SixDofSimulator {
         res.landingDistance = Math.hypot(y[PX], y[PX + 1]);
         res.tvcSaturationFraction = poweredSteps > 0 ? (double) saturatedSteps / poweredSteps : 0;
         res.cancelled = cancelled;
-        if (res.maxMach > 0.8) res.warnings.add(String.format("Mach max %.2f : le modèle transsonique est approximatif.", res.maxMach));
+        if (res.maxMach > 0.8) res.warnings.add(tr("sim.warn.mach", res.maxMach));
         if (res.tvcSaturationFraction > 0.2)
-            res.warnings.add(String.format("TVC saturé %.0f %% du temps propulsé : augmenter le débattement ou réduire les gains.",
+            res.warnings.add(tr("sim.warn.tvcSat",
                     res.tvcSaturationFraction * 100));
         for (TelemetryListener l : listeners) l.onFinished(res);
         return res;
@@ -403,11 +404,11 @@ public final class SixDofSimulator {
     }
 
     private static String phase(boolean liftoff, boolean rail, boolean burnout, boolean apogee) {
-        if (!liftoff) return "Allumage";
-        if (!rail) return "Rampe";
-        if (!burnout) return "Propulsé";
-        if (!apogee) return "Balistique";
-        return "Descente";
+        if (!liftoff) return tr("phase.ignition");
+        if (!rail) return tr("phase.rail");
+        if (!burnout) return tr("phase.powered");
+        if (!apogee) return tr("phase.coast");
+        return tr("phase.descent");
     }
 
     // ---------------------------------------------------------------- utilitaires

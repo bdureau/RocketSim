@@ -1,5 +1,7 @@
 package fr.rocketsim.core.io;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 import fr.rocketsim.core.rocket.Rocket;
 
 import java.io.File;
@@ -22,6 +24,6 @@ public final class RocketLoader {
         String n = name.toLowerCase(Locale.ROOT);
         if (n.endsWith(".rkt")) return RktParser.parse(in, name);
         if (n.endsWith(".ork") || n.endsWith(".xml")) return OrkParser.parse(in, name);
-        throw new IOException("Format non reconnu (attendu .ork ou .rkt) : " + name);
+        throw new IOException(tr("err.format", name));
     }
 }

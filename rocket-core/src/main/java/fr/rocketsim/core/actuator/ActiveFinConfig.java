@@ -1,5 +1,7 @@
 package fr.rocketsim.core.actuator;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 /**
  * Configuration des 4 gouvernes mobiles (disposition en croix : +Y, +Z, -Y, -Z
  * dans le repère corps). Peuvent être placées à l'avant du CG (canards) ou à
@@ -8,24 +10,22 @@ package fr.rocketsim.core.actuator;
  */
 public final class ActiveFinConfig {
     public enum Profile {
-        FLAT_PLATE("Plaque plane", 0.90, 0.010),
-        SYMMETRIC_AIRFOIL("Profil symétrique (NACA 00xx)", 1.00, 0.006),
-        DOUBLE_WEDGE("Double dièdre (supersonique)", 0.95, 0.008);
+        FLAT_PLATE(0.90, 0.010),
+        SYMMETRIC_AIRFOIL(1.00, 0.006),
+        DOUBLE_WEDGE(0.95, 0.008);
 
-        public final String label;
         /** Facteur d'efficacité sur la pente de portance. */
         public final double liftEfficiency;
         /** Coefficient de traînée de profil (rapporté à la surface de la gouverne). */
         public final double profileDrag;
 
-        Profile(String label, double eff, double cd0) {
-            this.label = label;
+        Profile(double eff, double cd0) {
             this.liftEfficiency = eff;
             this.profileDrag = cd0;
         }
 
         @Override
-        public String toString() { return label; }
+        public String toString() { return tr("profile." + name()); }
     }
 
     /** Position absolue du bord d'attaque à l'emplanture (m depuis la pointe). */

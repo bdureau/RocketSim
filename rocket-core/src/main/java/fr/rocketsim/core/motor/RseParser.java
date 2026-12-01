@@ -1,5 +1,7 @@
 package fr.rocketsim.core.motor;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 import fr.rocketsim.core.io.XmlUtil;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -63,7 +65,7 @@ public final class RseParser {
             out.add(new Motor(mfg, code, dia, len, propWt, initWt, delays, ta, fa,
                     hasMass && ma[0] > 0 ? ma : null, false, sourceName));
         }
-        if (out.isEmpty()) throw new IOException("Aucun moteur exploitable dans " + sourceName);
+        if (out.isEmpty()) throw new IOException(tr("err.noMotorIn", sourceName));
         return out;
     }
 }

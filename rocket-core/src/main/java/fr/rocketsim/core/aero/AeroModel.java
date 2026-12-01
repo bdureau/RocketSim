@@ -1,5 +1,7 @@
 package fr.rocketsim.core.aero;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 import fr.rocketsim.core.actuator.ActiveFinConfig;
 import fr.rocketsim.core.rocket.AxisymmetricComponent;
 import fr.rocketsim.core.rocket.FinSet;
@@ -127,7 +129,7 @@ public final class AeroModel {
         }
         if (active != null) {
             FinPart p = new FinPart();
-            p.name = "Gouvernes actives";
+            p.name = tr("aero.activeFins");
             p.count = 4;
             p.area = active.area();
             p.span = active.span;
@@ -342,7 +344,7 @@ public final class AeroModel {
         if (activeFins != null)
             sb.append(String.format("  %-22s CNα = %6.3f /rad   X_CP = %.4f m%s%n", activeFins.name,
                     finSetCnAlpha(activeFins, mach), activeFins.xcp,
-                    activeFins.efficiency > 0 ? "" : " (exclue de la portance passive)"));
+                    activeFins.efficiency > 0 ? "" : tr("aero.excluded")));
         return sb.toString();
     }
 }

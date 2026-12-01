@@ -1,5 +1,7 @@
 package fr.rocketsim.desktop.view;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 import fr.rocketsim.core.actuator.ControlMode;
 import fr.rocketsim.core.math.Quaternion;
 import fr.rocketsim.core.math.Vec3;
@@ -19,6 +21,7 @@ import javafx.scene.PointLight;
 import javafx.scene.SceneAntialiasing;
 import javafx.scene.SubScene;
 import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -127,8 +130,15 @@ public final class Rocket3DView extends StackPane {
         sub.setOnScroll(e -> camDist.setZ(Math.min(-150, Math.max(-6000, camDist.getZ() + e.getDeltaY() * 1.5))));
 
         hud.getStyleClass().add("hud");
-        Label legend = new Label("■ Poussée   ■ Portance au CP   ■ Vitesse air");
+        Label lThrust = new Label("■ " + tr("ui.3d.legend.thrust"));
+        Label lLift = new Label("■ " + tr("ui.3d.legend.lift"));
+        Label lVel = new Label("■ " + tr("ui.3d.legend.velocity"));
+        lThrust.setStyle("-fx-text-fill: #ef5350;");
+        lLift.setStyle("-fx-text-fill: #42a5f5;");
+        lVel.setStyle("-fx-text-fill: #66bb6a;");
+        HBox legend = new HBox(14, lThrust, lLift, lVel);
         legend.getStyleClass().add("hud-legend");
+        legend.setMaxWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         VBox overlay = new VBox(6, hud, legend);
         overlay.setPadding(new Insets(10));
         overlay.setPickOnBounds(false);
@@ -201,7 +211,7 @@ public final class Rocket3DView extends StackPane {
         rocketRoot.getChildren().addAll(thrustArrow, liftArrow, velArrow);
         double cg = v.getMassModel().at(0).cgX();
         rocketPose.setToTransform(fxPose(Quaternion.fromTwoVectors(Vec3.X, Vec3.Z), cg));
-        hud.setText(String.format("%s%nModèle 3D — CG à %.0f mm", r.getName(), cg * 1000));
+        hud.setText(tr("ui.3d.model", r.getName(), cg * 1000));
         thrustArrow.setVisible(false);
         liftArrow.setVisible(false);
         velArrow.setVisible(false);
@@ -271,10 +281,7 @@ public final class Rocket3DView extends StackPane {
             double l = 0.1 + 0.4 * len * Math.min(1, vb.norm() / 100);
             MeshFactory.alignX(velPose, 0.01, 0, 0, vb.x, vb.y, vb.z, l, ARROW_W);
         }
-        hud.setText(String.format(
-                "t = %6.2f s   [%s]%nAltitude %7.1f m   Vz %6.1f m/s   Mach %.3f%n" +
-                        "Inclinaison %5.1f°   α %5.1f°   Roulis %6.0f°%n" +
-                        "TVC  %+5.2f° / %+5.2f°%s   Poussée %5.1f N%nMarge statique %+5.2f cal   Kp %.3f  Kd %.3f",
+        hud.setText(tr("ui.3d.hud",
                 f.t(), f.phase(), f.altitude(), f.verticalSpeed(), f.mach(), f.tiltDeg(), f.alphaDeg(), f.rollDeg(),
                 f.tvcPitchDeg(), f.tvcYawDeg(), f.tvcSaturated() ? " SAT" : "", f.thrust(), f.staticMarginCal(),
                 f.kp(), f.kd()));

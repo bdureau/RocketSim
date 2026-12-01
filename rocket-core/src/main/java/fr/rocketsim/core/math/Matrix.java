@@ -121,7 +121,7 @@ public final class Matrix {
                 double v = Math.abs(a.get(r, c));
                 if (v > best) { best = v; p = r; }
             }
-            if (best < 1e-300) throw new ArithmeticException("Matrice singulière");
+            if (best < 1e-300) throw new ArithmeticException("Singular matrix");
             a.swapRows(c, p);
             inv.swapRows(c, p);
             double piv = a.get(c, c);

@@ -33,8 +33,8 @@ public final class MotorDatabase {
         add("AeroTech", "G8ST", 29, 124, 101, 12.5, 0.062, 0.115, "P");
         add("AeroTech", "H13ST", 29, 194, 190, 15.0, 0.115, 0.205, "P");
         add("AeroTech", "I49N", 38, 250, 400, 8.4, 0.215, 0.390, "P");
-        add("Cesaroni", "Pro29-LB (générique)", 29, 152, 110, 6.0, 0.060, 0.150, "P");
-        add("Cesaroni", "Pro38-LB (générique)", 38, 203, 300, 7.0, 0.170, 0.330, "P");
+        add("Cesaroni", "Pro29-LB", 29, 152, 110, 6.0, 0.060, 0.150, "P");
+        add("Cesaroni", "Pro38-LB", 38, 203, 300, 7.0, 0.170, 0.330, "P");
     }
 
     /**
@@ -65,7 +65,7 @@ public final class MotorDatabase {
         double k = impulse / s;
         for (int i = 0; i < n; i++) g[i] *= k;
         motors.add(new Motor(mfg, code, diaMm / 1000, lenMm / 1000, prop, tot, delays, t, g, null, true,
-                "Base embarquée (approximation)"));
+                "built-in (approximation)"));
     }
 
     public List<Motor> getAll() { return Collections.unmodifiableList(motors); }

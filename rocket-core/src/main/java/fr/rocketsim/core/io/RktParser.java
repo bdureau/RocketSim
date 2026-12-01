@@ -1,5 +1,7 @@
 package fr.rocketsim.core.io;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 import fr.rocketsim.core.rocket.AxisymmetricComponent;
 import fr.rocketsim.core.rocket.BodyTube;
 import fr.rocketsim.core.rocket.FinSet;
@@ -43,12 +45,12 @@ public final class RktParser {
         Document doc = XmlUtil.parse(new ByteArrayInputStream(raw));
         Element root = doc.getDocumentElement();
         if (!root.getTagName().equalsIgnoreCase("RockSimDocument"))
-            throw new IOException("Document RockSim attendu (racine <RockSimDocument>)");
+            throw new IOException(tr("err.notRockSim"));
         Element design = XmlUtil.child(XmlUtil.child(root, "DesignInformation"), "RocketDesign");
-        if (design == null) throw new IOException("<RocketDesign> introuvable");
+        if (design == null) throw new IOException(tr("err.noRocketDesign"));
         rocket = new Rocket();
         rocket.setSourceFile(src);
-        rocket.setName(XmlUtil.text(design, "Name", "Fusée RockSim"));
+        rocket.setName(XmlUtil.text(design, "Name", "RockSim"));
         double cursor = 0;
         int stages = 0;
         for (String st : new String[]{"Stage3Parts", "Stage2Parts", "Stage1Parts"}) {
@@ -64,8 +66,8 @@ public final class RktParser {
                 attached(e, c);
             }
         }
-        if (stages > 1) rocket.warn(stages + " étages RockSim : simulés comme un seul corps.");
-        if (rocket.getSections().isEmpty()) throw new IOException("Aucun composant RockSim exploitable");
+        if (stages > 1) rocket.warn(tr("warn.stages", stages));
+        if (rocket.getSections().isEmpty()) throw new IOException(tr("err.noStructure"));
         resolveRadii();
         return rocket;
     }
@@ -160,7 +162,7 @@ public final class RktParser {
                 f.setSpan(XmlUtil.num(e, "SemiSpan", 40) * MM);
                 f.setSweep(XmlUtil.num(e, "SweepDistance", 20) * MM);
                 f.setThickness(XmlUtil.num(e, "Thickness", 3) * MM);
-                rocket.warn("Aileron personnalisé '" + name + "' approximé par un trapèze");
+                rocket.warn(tr("warn.customFin", name));
                 c = f;
                 break;
             }
@@ -201,14 +203,14 @@ public final class RktParser {
             case "MassObject":
             case "Parachute":
             case "Streamer": {
-                String label = tag.equals("Parachute") ? "Parachute" : tag.equals("Streamer") ? "Banderole" : "Masse";
+                String label = tag.equals("Parachute") ? "parachute" : tag.equals("Streamer") ? "streamer" : "mass";
                 double m = XmlUtil.num(e, "KnownMass", XmlUtil.num(e, "CalcMass", 0)) * G;
                 c = new MassObject(name, label, m, XmlUtil.num(e, "Len", 20) * MM,
                         Math.max(XmlUtil.num(e, "Dia", 15), 5) * MM / 2);
                 break;
             }
             default:
-                rocket.warn("Composant RockSim '" + tag + "' ignoré");
+                rocket.warn(tr("warn.componentIgnored", tag));
                 return null;
         }
         if (!(c instanceof MassObject)) massAndMaterial(e, c);

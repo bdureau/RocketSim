@@ -1,15 +1,14 @@
 package fr.rocketsim.core.control;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 /** Paramètres de la synthèse automatique des gains. */
 public final class TunerConfig {
     public enum Method {
-        LQR("LQR → PID équivalent"),
-        POLE_PLACEMENT("Placement de pôles");
+        LQR, POLE_PLACEMENT;
 
-        private final String label;
-        Method(String l) { label = l; }
         @Override
-        public String toString() { return label; }
+        public String toString() { return tr("method." + name()); }
     }
 
     public Method method = Method.LQR;

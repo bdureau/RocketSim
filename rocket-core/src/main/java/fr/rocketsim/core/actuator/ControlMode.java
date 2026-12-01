@@ -1,23 +1,21 @@
 package fr.rocketsim.core.actuator;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 /** Mode de contrôle actif. */
 public enum ControlMode {
     /** Aucun contrôle actif (vol passif, référence). */
-    NONE("Passif (sans contrôle)"),
+    NONE,
     /** Cardan moteur 2 axes (tangage / lacet). Roulis non contrôlable. */
-    TVC("TVC (cardan moteur)"),
+    TVC,
     /** 4 gouvernes / canards mobiles : tangage, lacet et roulis. */
-    FINS("Ailerons actifs (gouvernes / canards)"),
+    FINS,
     /** TVC pour tangage/lacet + gouvernes (tangage/lacet/roulis, relais après extinction). */
-    HYBRID("Hybride TVC + ailerons");
-
-    private final String label;
-
-    ControlMode(String label) { this.label = label; }
+    HYBRID;
 
     public boolean hasTvc() { return this == TVC || this == HYBRID; }
     public boolean hasFins() { return this == FINS || this == HYBRID; }
 
     @Override
-    public String toString() { return label; }
+    public String toString() { return tr("mode." + name()); }
 }

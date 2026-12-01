@@ -34,7 +34,6 @@
 }
 
 .hud-legend {
-    -fx-text-fill: linear-gradient(to right, #e53935 0%, #e53935 30%, #1e88e5 31%, #1e88e5 66%, #43a047 67%);
     -fx-background-color: rgba(10, 18, 26, 0.72);
     -fx-padding: 4 8 4 8;
     -fx-background-radius: 6;

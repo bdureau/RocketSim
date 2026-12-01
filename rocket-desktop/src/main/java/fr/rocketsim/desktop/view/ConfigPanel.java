@@ -1,5 +1,7 @@
 package fr.rocketsim.desktop.view;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 import fr.rocketsim.core.RocketSimProject;
 import fr.rocketsim.core.actuator.ActiveFinConfig;
 import fr.rocketsim.core.actuator.ControlMode;
@@ -28,6 +30,8 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
+import javafx.util.StringConverter;
+import fr.rocketsim.core.i18n.I18n;
 
 import java.io.File;
 import java.util.List;
@@ -49,17 +53,43 @@ public final class ConfigPanel extends ScrollPane {
         setFitToWidth(true);
         setPrefWidth(370);
 
+        // ---------------- Langue de l'interface (défaut : langue du PC)
+        ComboBox<String> lang = new ComboBox<>();
+        lang.getItems().add("auto");
+        for (Locale l : I18n.SUPPORTED) lang.getItems().add(l.getLanguage());
+        lang.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(String code) {
+                if (code == null) return "";
+                if (code.equals("auto")) return tr("ui.lang.auto", I18n.nativeName(I18n.systemLocale()));
+                return I18n.nativeName(new Locale(code));
+            }
+
+            @Override
+            public String fromString(String s) { return s; }
+        });
+        lang.setValue(vm.languageChoice.get());
+        lang.disableProperty().bind(vm.busy);
+        lang.valueProperty().addListener((o, a, b) -> { if (b != null && !b.equals(a)) vm.languageChoice.set(b); });
+        lang.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(lang, Priority.ALWAYS);
+        Label langLabel = new Label(tr("ui.language"));
+        langLabel.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        HBox langBox = new HBox(8, langLabel, lang);
+        langBox.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        langBox.setPadding(new Insets(4, 4, 6, 4));
+
         // ---------------- Module 1 : fusée
-        Button open = new Button("Importer .ork / .rkt…");
+        Button open = new Button(tr("ui.cfg.importRocket"));
         open.setOnAction(e -> {
             FileChooser fc = new FileChooser();
-            fc.setTitle("Fichier OpenRocket ou RockSim");
-            fc.getExtensionFilters().addAll(new FileChooser.ExtensionFilter("Fusées", "*.ork", "*.rkt"),
-                    new FileChooser.ExtensionFilter("Tous", "*.*"));
+            fc.setTitle(tr("ui.cfg.rocketFileTitle"));
+            fc.getExtensionFilters().addAll(new FileChooser.ExtensionFilter(tr("ui.file.rockets"), "*.ork", "*.rkt"),
+                    new FileChooser.ExtensionFilter(tr("ui.file.all"), "*.*"));
             File f = fc.showOpenDialog(owner);
             if (f != null) vm.loadRocket(f);
         });
-        Button demo = new Button("Démo");
+        Button demo = new Button(tr("ui.cfg.demo"));
         demo.setOnAction(e -> vm.loadDemo());
         Label info = new Label();
         info.getStyleClass().add("info-text");
@@ -72,17 +102,17 @@ public final class ConfigPanel extends ScrollPane {
         motorBox.setMaxWidth(Double.MAX_VALUE);
         motorBox.valueProperty().bindBidirectional(vm.motor);
         motorBox.valueProperty().addListener((o, a, b) -> { if (b != null && b != a) vm.setMotor(b); });
-        Button importMotor = new Button("Importer .eng / .rse…");
+        Button importMotor = new Button(tr("ui.cfg.importMotor"));
         importMotor.setOnAction(e -> {
             FileChooser fc = new FileChooser();
-            fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("Moteurs", "*.eng", "*.rse"));
+            fc.getExtensionFilters().add(new FileChooser.ExtensionFilter(tr("ui.file.motors"), "*.eng", "*.rse"));
             File f = fc.showOpenDialog(owner);
             if (f != null) vm.importMotor(f);
         });
         TextField tcName = new TextField();
-        tcName.setPromptText("ex. F10, G8ST, H13");
+        tcName.setPromptText(tr("ui.cfg.tcPrompt"));
         Button tcSearch = new Button("thrustcurve.org");
-        tcSearch.setTooltip(new Tooltip("Recherche et téléchargement de la courbe officielle (API REST)"));
+        tcSearch.setTooltip(new Tooltip(tr("ui.cfg.tcTooltip")));
         tcSearch.setOnAction(e -> vm.searchThrustCurve(tcName.getText(), 0, this::chooseHit));
         HBox.setHgrow(tcName, Priority.ALWAYS);
         NumberAxis tx = new NumberAxis();
@@ -95,6 +125,7 @@ public final class ConfigPanel extends ScrollPane {
         thrustChart.setAnimated(false);
         thrustChart.setPrefHeight(170);
         vm.motor.addListener((o, a, b) -> updateThrustChart(b));
+        updateThrustChart(vm.motor.get());
         VBox motorBoxV = new VBox(6, motorBox, new HBox(6, importMotor), new HBox(6, tcName, tcSearch), thrustChart);
 
         // ---------------- Module 3 : actionneurs
@@ -110,54 +141,53 @@ public final class ConfigPanel extends ScrollPane {
         TvcConfig t = p.getTvc();
         GridPane tvcGrid = grid();
         int r = 0;
-        addNum(tvcGrid, r++, "Pivot (mm depuis pointe, vide = auto)", () -> Double.isNaN(t.pivotX) ? Double.NaN : t.pivotX * 1000,
+        addNum(tvcGrid, r++, tr("ui.cfg.tvc.pivot"), () -> Double.isNaN(t.pivotX) ? Double.NaN : t.pivotX * 1000,
                 v -> t.pivotX = Double.isNaN(v) ? Double.NaN : v / 1000, true);
-        addNum(tvcGrid, r++, "Débattement max δmax (°)", () -> t.maxDeflectionDeg, v -> t.maxDeflectionDeg = v, false);
-        addNum(tvcGrid, r++, "Vitesse servo (°/s)", () -> t.slewRateDegS, v -> t.slewRateDegS = v, false);
-        addNum(tvcGrid, r++, "Latence (ms)", () -> t.latencyS * 1000, v -> t.latencyS = v / 1000, false);
-        addNum(tvcGrid, r++, "Constante de temps servo (ms)", () -> t.servoTimeConstantS * 1000, v -> t.servoTimeConstantS = v / 1000, false);
-        addNum(tvcGrid, r++, "Désalignement tangage (°)", () -> t.misalignmentPitchDeg, v -> t.misalignmentPitchDeg = v, false);
-        tvcBox.getChildren().setAll(new Label("Cardan moteur (TVC)"), tvcGrid);
+        addNum(tvcGrid, r++, tr("ui.cfg.tvc.max"), () -> t.maxDeflectionDeg, v -> t.maxDeflectionDeg = v, false);
+        addNum(tvcGrid, r++, tr("ui.cfg.servoSpeed"), () -> t.slewRateDegS, v -> t.slewRateDegS = v, false);
+        addNum(tvcGrid, r++, tr("ui.cfg.latency"), () -> t.latencyS * 1000, v -> t.latencyS = v / 1000, false);
+        addNum(tvcGrid, r++, tr("ui.cfg.tvc.tau"), () -> t.servoTimeConstantS * 1000, v -> t.servoTimeConstantS = v / 1000, false);
+        addNum(tvcGrid, r++, tr("ui.cfg.tvc.misalign"), () -> t.misalignmentPitchDeg, v -> t.misalignmentPitchDeg = v, false);
+        tvcBox.getChildren().setAll(new Label(tr("ui.cfg.tvc.title")), tvcGrid);
 
         ActiveFinConfig f = p.getFins();
         GridPane finGrid = grid();
         r = 0;
-        addNum(finGrid, r++, "Bord d'attaque (mm depuis pointe)", () -> f.leadingEdgeX * 1000, v -> f.leadingEdgeX = v / 1000, false);
-        addNum(finGrid, r++, "Corde emplanture (mm)", () -> f.rootChord * 1000, v -> f.rootChord = v / 1000, false);
-        addNum(finGrid, r++, "Corde saumon (mm)", () -> f.tipChord * 1000, v -> f.tipChord = v / 1000, false);
-        addNum(finGrid, r++, "Envergure (mm)", () -> f.span * 1000, v -> f.span = v / 1000, false);
-        addNum(finGrid, r++, "Flèche (mm)", () -> f.sweep * 1000, v -> f.sweep = v / 1000, false);
-        addNum(finGrid, r++, "Débattement max (°)", () -> f.maxDeflectionDeg, v -> f.maxDeflectionDeg = v, false);
-        addNum(finGrid, r++, "Vitesse servo (°/s)", () -> f.slewRateDegS, v -> f.slewRateDegS = v, false);
-        addNum(finGrid, r++, "Latence (ms)", () -> f.latencyS * 1000, v -> f.latencyS = v / 1000, false);
-        addNum(finGrid, r++, "Masse gouvernes + servos (g)", () -> f.totalMass * 1000, v -> f.totalMass = v / 1000, false);
+        addNum(finGrid, r++, tr("ui.cfg.fin.le"), () -> f.leadingEdgeX * 1000, v -> f.leadingEdgeX = v / 1000, false);
+        addNum(finGrid, r++, tr("ui.cfg.fin.root"), () -> f.rootChord * 1000, v -> f.rootChord = v / 1000, false);
+        addNum(finGrid, r++, tr("ui.cfg.fin.tip"), () -> f.tipChord * 1000, v -> f.tipChord = v / 1000, false);
+        addNum(finGrid, r++, tr("ui.cfg.fin.span"), () -> f.span * 1000, v -> f.span = v / 1000, false);
+        addNum(finGrid, r++, tr("ui.cfg.fin.sweep"), () -> f.sweep * 1000, v -> f.sweep = v / 1000, false);
+        addNum(finGrid, r++, tr("ui.cfg.fin.max"), () -> f.maxDeflectionDeg, v -> f.maxDeflectionDeg = v, false);
+        addNum(finGrid, r++, tr("ui.cfg.servoSpeed"), () -> f.slewRateDegS, v -> f.slewRateDegS = v, false);
+        addNum(finGrid, r++, tr("ui.cfg.latency"), () -> f.latencyS * 1000, v -> f.latencyS = v / 1000, false);
+        addNum(finGrid, r++, tr("ui.cfg.fin.mass"), () -> f.totalMass * 1000, v -> f.totalMass = v / 1000, false);
         ComboBox<ActiveFinConfig.Profile> prof = new ComboBox<>();
         prof.getItems().setAll(ActiveFinConfig.Profile.values());
         prof.setValue(f.profile);
         prof.valueProperty().addListener((o, a, b) -> { f.profile = b; vm.configChanged(); });
-        finGrid.addRow(r, new Label("Profil"), prof);
-        finBox.getChildren().setAll(new Label("Gouvernes / canards (4 en croix)"), finGrid,
-                new Label("Avant le CG = canards, après le CG = gouvernes arrière."));
+        finGrid.addRow(r, new Label(tr("ui.cfg.fin.profile")), prof);
+        finBox.getChildren().setAll(new Label(tr("ui.cfg.fin.title")), finGrid,
+                new Label(tr("ui.cfg.fin.hint")));
         updateVisibility(p.getMode());
         VBox actBox = new VBox(8, mode, tvcBox, finBox);
 
         // ---------------- Environnement
         SimulationConfig s = p.getSimConfig();
-        s.windSpeed = 2.0;
         GridPane env = grid();
         r = 0;
-        addNum(env, r++, "Vent moyen (m/s)", () -> s.windSpeed, v -> s.windSpeed = v, false);
-        addNum(env, r++, "Vent venant de (°)", () -> s.windFromDeg, v -> s.windFromDeg = v, false);
-        addNum(env, r++, "Turbulence Dryden σ (m/s)", () -> s.turbulenceSigma, v -> s.turbulenceSigma = v, false);
-        addNum(env, r++, "Rafale 1-cos (m/s)", () -> s.gustAmplitude, v -> s.gustAmplitude = v, false);
-        addNum(env, r++, "Début rafale (s)", () -> s.gustStart, v -> s.gustStart = v, false);
-        addNum(env, r++, "Longueur de rampe (m)", () -> s.railLength, v -> s.railLength = v, false);
-        addNum(env, r++, "Inclinaison rampe (°)", () -> s.railAngleDeg, v -> s.railAngleDeg = v, false);
-        addNum(env, r++, "Tip-off sortie rampe (°/s)", () -> s.tipOffRateDegS, v -> s.tipOffRateDegS = v, false);
-        addNum(env, r++, "Boucle de contrôle (Hz)", () -> s.controlRateHz, v -> s.controlRateHz = v, false);
-        addNum(env, r++, "Bruit gyro (°/s RMS)", () -> s.gyroNoiseDegS, v -> s.gyroNoiseDegS = v, false);
-        addNum(env, r++, "Altitude du site (m)", () -> s.siteAltitude, v -> s.siteAltitude = v, false);
-        addNum(env, r++, "Asymétrie roulis Cl0", () -> p.getRollAsymmetryCl0(), p::setRollAsymmetryCl0, false);
+        addNum(env, r++, tr("ui.cfg.env.wind"), () -> s.windSpeed, v -> s.windSpeed = v, false);
+        addNum(env, r++, tr("ui.cfg.env.windFrom"), () -> s.windFromDeg, v -> s.windFromDeg = v, false);
+        addNum(env, r++, tr("ui.cfg.env.turb"), () -> s.turbulenceSigma, v -> s.turbulenceSigma = v, false);
+        addNum(env, r++, tr("ui.cfg.env.gust"), () -> s.gustAmplitude, v -> s.gustAmplitude = v, false);
+        addNum(env, r++, tr("ui.cfg.env.gustStart"), () -> s.gustStart, v -> s.gustStart = v, false);
+        addNum(env, r++, tr("ui.cfg.env.rail"), () -> s.railLength, v -> s.railLength = v, false);
+        addNum(env, r++, tr("ui.cfg.env.railAngle"), () -> s.railAngleDeg, v -> s.railAngleDeg = v, false);
+        addNum(env, r++, tr("ui.cfg.env.tipoff"), () -> s.tipOffRateDegS, v -> s.tipOffRateDegS = v, false);
+        addNum(env, r++, tr("ui.cfg.env.rate"), () -> s.controlRateHz, v -> s.controlRateHz = v, false);
+        addNum(env, r++, tr("ui.cfg.env.gyro"), () -> s.gyroNoiseDegS, v -> s.gyroNoiseDegS = v, false);
+        addNum(env, r++, tr("ui.cfg.env.site"), () -> s.siteAltitude, v -> s.siteAltitude = v, false);
+        addNum(env, r++, tr("ui.cfg.env.rollAsym"), () -> p.getRollAsymmetryCl0(), p::setRollAsymmetryCl0, false);
 
         // ---------------- Module 4 : auto-tuner + critères
         TunerConfig tc = p.getTunerConfig();
@@ -167,49 +197,49 @@ public final class ConfigPanel extends ScrollPane {
         method.getItems().setAll(TunerConfig.Method.values());
         method.setValue(tc.method);
         method.valueProperty().addListener((o, a, b) -> { tc.method = b; vm.configChanged(); });
-        tun.addRow(r++, new Label("Méthode"), method);
-        addNum(tun, r++, "Erreur d'angle max θ (°)", () -> tc.maxAngleDeg, v -> tc.maxAngleDeg = v, false);
-        addNum(tun, r++, "Vitesse angulaire max (°/s)", () -> tc.maxRateDegS, v -> tc.maxRateDegS = v, false);
-        addNum(tun, r++, "Utilisation du débattement (0-1)", () -> tc.actuatorUsage, v -> tc.actuatorUsage = v, false);
-        addNum(tun, r++, "Amortissement ζ (pôles)", () -> tc.damping, v -> tc.damping = v, false);
-        addNum(tun, r++, "Marge de phase visée (°)", () -> tc.targetPhaseMarginDeg, v -> tc.targetPhaseMarginDeg = v, false);
-        addNum(tun, r++, "Pas de séquencement (s)", () -> tc.sampleInterval, v -> tc.sampleInterval = v, false);
-        CheckBox byVel = new CheckBox("Séquencement par la vitesse");
+        tun.addRow(r++, new Label(tr("ui.cfg.tun.method")), method);
+        addNum(tun, r++, tr("ui.cfg.tun.maxAngle"), () -> tc.maxAngleDeg, v -> tc.maxAngleDeg = v, false);
+        addNum(tun, r++, tr("ui.cfg.tun.maxRate"), () -> tc.maxRateDegS, v -> tc.maxRateDegS = v, false);
+        addNum(tun, r++, tr("ui.cfg.tun.usage"), () -> tc.actuatorUsage, v -> tc.actuatorUsage = v, false);
+        addNum(tun, r++, tr("ui.cfg.tun.damping"), () -> tc.damping, v -> tc.damping = v, false);
+        addNum(tun, r++, tr("ui.cfg.tun.pm"), () -> tc.targetPhaseMarginDeg, v -> tc.targetPhaseMarginDeg = v, false);
+        addNum(tun, r++, tr("ui.cfg.tun.step"), () -> tc.sampleInterval, v -> tc.sampleInterval = v, false);
+        CheckBox byVel = new CheckBox(tr("ui.cfg.tun.byVel"));
         byVel.setSelected(s.scheduleByVelocity);
         byVel.selectedProperty().addListener((o, a, b) -> { s.scheduleByVelocity = b; vm.configChanged(); });
         tun.add(byVel, 0, r++, 2, 1);
-        addNum(tun, r++, "Critère inclinaison (°)", () -> s.instabilityTiltDeg, v -> s.instabilityTiltDeg = v, false);
-        addNum(tun, r++, "Critère incidence α (°)", () -> s.instabilityAlphaDeg, v -> s.instabilityAlphaDeg = v, false);
-        addNum(tun, r++, "Critère vitesse angulaire (°/s)", () -> s.instabilityRateDegS, v -> s.instabilityRateDegS = v, false);
+        addNum(tun, r++, tr("ui.cfg.crit.tilt"), () -> s.instabilityTiltDeg, v -> s.instabilityTiltDeg = v, false);
+        addNum(tun, r++, tr("ui.cfg.crit.alpha"), () -> s.instabilityAlphaDeg, v -> s.instabilityAlphaDeg = v, false);
+        addNum(tun, r++, tr("ui.cfg.crit.rate"), () -> s.instabilityRateDegS, v -> s.instabilityRateDegS = v, false);
 
         // ---------------- commandes
-        Button tune = new Button("① Calculer les gains");
+        Button tune = new Button(tr("ui.btn.tune"));
         tune.getStyleClass().add("primary");
         tune.setMaxWidth(Double.MAX_VALUE);
         tune.setOnAction(e -> vm.runTune());
-        Button sim = new Button("② Simuler le vol 6-DDL");
+        Button sim = new Button(tr("ui.btn.simulate"));
         sim.getStyleClass().add("primary");
         sim.setMaxWidth(Double.MAX_VALUE);
         sim.setOnAction(e -> vm.runSimulation());
-        Button stop = new Button("Arrêter");
+        Button stop = new Button(tr("ui.btn.stop"));
         stop.setOnAction(e -> vm.cancel());
         tune.disableProperty().bind(vm.busy);
         sim.disableProperty().bind(vm.busy);
-        Button exH = new Button("Export .h");
-        exH.setOnAction(e -> save("gains_tvc.h", "En-tête C/C++", "*.h", vm::exportHeader));
-        Button exJ = new Button("Export .json");
+        Button exH = new Button(tr("ui.btn.exportH"));
+        exH.setOnAction(e -> save("gains_tvc.h", tr("ui.file.header"), "*.h", vm::exportHeader));
+        Button exJ = new Button(tr("ui.btn.exportJson"));
         exJ.setOnAction(e -> save("gains_tvc.json", "JSON", "*.json", vm::exportJson));
-        Button exC = new Button("Télémétrie .csv");
-        exC.setOnAction(e -> save("telemetrie.csv", "CSV", "*.csv", vm::exportCsv));
+        Button exC = new Button(tr("ui.btn.exportCsv"));
+        exC.setOnAction(e -> save(tr("ui.file.csvName"), "CSV", "*.csv", vm::exportCsv));
         VBox actions = new VBox(6, tune, sim, new HBox(6, stop, exH, exJ, exC));
         actions.setPadding(new Insets(8));
 
-        VBox content = new VBox(4,
-                pane("1 · Fusée (OpenRocket / RockSim)", rocketBox, true),
-                pane("2 · Moteur (ThrustCurve)", motorBoxV, true),
-                pane("3 · Actionneurs", actBox, true),
-                pane("Environnement & simulation", env, false),
-                pane("4 · Auto-tuner & critères de stabilité", tun, false),
+        VBox content = new VBox(4, langBox,
+                pane(tr("ui.sec.rocket"), rocketBox, true),
+                pane(tr("ui.sec.motor"), motorBoxV, true),
+                pane(tr("ui.sec.actuators"), actBox, true),
+                pane(tr("ui.sec.env"), env, false),
+                pane(tr("ui.sec.tuner"), tun, false),
                 actions);
         content.setPadding(new Insets(4));
         setContent(content);
@@ -226,7 +256,7 @@ public final class ConfigPanel extends ScrollPane {
         if (hits.isEmpty()) return;
         ChoiceDialog<ThrustCurveClient.SearchHit> d = new ChoiceDialog<>(hits.get(0), hits);
         d.setTitle("thrustcurve.org");
-        d.setHeaderText("Choisissez le moteur à télécharger");
+        d.setHeaderText(tr("ui.cfg.tcChoose"));
         d.initOwner(owner);
         d.showAndWait().ifPresent(vm::downloadThrustCurve);
     }

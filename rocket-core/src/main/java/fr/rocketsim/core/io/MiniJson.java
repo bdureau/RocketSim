@@ -22,7 +22,7 @@ public final class MiniJson {
         p.ws();
         Object v = p.value();
         p.ws();
-        if (p.i != p.s.length()) throw new IllegalArgumentException("JSON : caractères en trop à " + p.i);
+        if (p.i != p.s.length()) throw new IllegalArgumentException("JSON: trailing characters at " + p.i);
         return v;
     }
 
@@ -31,7 +31,7 @@ public final class MiniJson {
     }
 
     private Object value() {
-        if (i >= s.length()) throw new IllegalArgumentException("JSON tronqué");
+        if (i >= s.length()) throw new IllegalArgumentException("JSON: truncated");
         char c = s.charAt(i);
         switch (c) {
             case '{': return object();
@@ -45,7 +45,7 @@ public final class MiniJson {
     }
 
     private void expect(String w) {
-        if (!s.startsWith(w, i)) throw new IllegalArgumentException("JSON : '" + w + "' attendu à " + i);
+        if (!s.startsWith(w, i)) throw new IllegalArgumentException("JSON: '" + w + "' expected at " + i);
         i += w.length();
     }
 
@@ -84,7 +84,7 @@ public final class MiniJson {
     }
 
     private String string() {
-        if (s.charAt(i) != '"') throw new IllegalArgumentException("JSON : chaîne attendue à " + i);
+        if (s.charAt(i) != '"') throw new IllegalArgumentException("JSON: string expected at " + i);
         i++;
         StringBuilder sb = new StringBuilder();
         while (true) {
@@ -108,7 +108,7 @@ public final class MiniJson {
     private Double number() {
         int st = i;
         while (i < s.length() && "+-0123456789.eE".indexOf(s.charAt(i)) >= 0) i++;
-        if (st == i) throw new IllegalArgumentException("JSON : valeur inattendue à " + i);
+        if (st == i) throw new IllegalArgumentException("JSON: unexpected value at " + i);
         return Double.parseDouble(s.substring(st, i));
     }
 

@@ -37,5 +37,5 @@ public final class MassObject extends RocketComponent {
     public void setRadius(double r) { this.radius = r; }
 
     @Override
-    public String getTypeName() { return kindLabel; }
+    public String getTypeName() { return fr.rocketsim.core.i18n.I18n.trOr("kind." + kindLabel, kindLabel); }
 }

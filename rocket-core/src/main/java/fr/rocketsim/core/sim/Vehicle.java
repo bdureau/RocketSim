@@ -1,5 +1,7 @@
 package fr.rocketsim.core.sim;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 import fr.rocketsim.core.actuator.ActiveFinConfig;
 import fr.rocketsim.core.actuator.ControlMode;
 import fr.rocketsim.core.actuator.TvcConfig;
@@ -45,7 +47,7 @@ public final class Vehicle {
     public Vehicle build() {
         List<RocketComponent> extras = new ArrayList<>(extraMasses);
         if (mode.hasFins() && fins.totalMass > 0) {
-            MassObject m = new MassObject("Gouvernes + servos", "Actionneurs", fins.totalMass, fins.rootChord,
+            MassObject m = new MassObject(tr("vehicle.finMass"), "actuators", fins.totalMass, fins.rootChord,
                     rocket.getReferenceRadius() * 0.8);
             m.setXTop(fins.leadingEdgeX);
             extras.add(m);
@@ -57,7 +59,7 @@ public final class Vehicle {
     }
 
     public void addExtraMass(String name, double mass, double xTop, double length) {
-        MassObject m = new MassObject(name, "Masse ajoutée", mass, length, rocket.getReferenceRadius() * 0.7);
+        MassObject m = new MassObject(name, "addedmass", mass, length, rocket.getReferenceRadius() * 0.7);
         m.setXTop(xTop);
         extraMasses.add(m);
     }

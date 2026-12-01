@@ -84,6 +84,7 @@ rem Fichier d'arguments javac : chemins entre guillemets, separateurs "/" (espac
 javac -encoding UTF-8 --release 17 --module-path "%JAVAFX_JMODS%" --add-modules javafx.controls -d "%CLASSES%" @"%WORK%\sources.txt"
 if errorlevel 1 goto :err_compile
 xcopy /e /i /q /y "%ROOT%\rocket-desktop\src\main\resources" "%CLASSES%" >nul
+xcopy /e /i /q /y "%ROOT%\rocket-core\src\main\resources" "%CLASSES%" >nul
 jar --create --file "%INPUT%\rocketsim.jar" --main-class %MAIN_CLASS% -C "%CLASSES%" .
 if errorlevel 1 goto :err_compile
 set MAIN_JAR=rocketsim.jar

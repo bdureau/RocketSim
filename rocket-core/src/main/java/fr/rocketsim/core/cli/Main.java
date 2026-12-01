@@ -26,6 +26,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import fr.rocketsim.core.i18n.I18n;
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 /**
  * Interface en ligne de commande (étape 1 de la feuille de route + pipeline complet).
  * <pre>
@@ -36,9 +39,10 @@ import java.util.Map;
 public final class Main {
 
     public static void main(String[] args) throws Exception {
-        Locale.setDefault(Locale.FRANCE);
         PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
         Map<String, String> a = parseArgs(args);
+        // Langue : --lang en|fr|es|de|it (défaut : langue du système)
+        if (a.containsKey("lang")) I18n.setLocale(new Locale(a.get("lang")));
         if (a.containsKey("help") || a.containsKey("h")) {
             usage(out);
             return;
@@ -60,7 +64,7 @@ public final class Main {
         File mf = new File(motorArg);
         if (mf.isFile()) motor = p.getMotorDatabase().importFile(mf).get(0);
         else motor = p.getMotorDatabase().find(motorArg)
-                .orElseThrow(() -> new IllegalArgumentException("Moteur introuvable : " + motorArg + " (--list-motors)"));
+                .orElseThrow(() -> new IllegalArgumentException(tr("cli.motorNotFound", motorArg)));
         p.setMotor(motor);
 
         // ---------------- actionneurs et environnement
@@ -90,7 +94,7 @@ public final class Main {
             // --mass 0.1@0.12[,0.05@0.4] : masses additionnelles (kg @ position m depuis la pointe)
             for (String part : a.get("mass").split(",")) {
                 String[] kv = part.split("@");
-                p.addExtraMass("Masse CLI", Double.parseDouble(kv[0]), Double.parseDouble(kv[1]), 0.02);
+                p.addExtraMass(tr("cli.extraMass"), Double.parseDouble(kv[0]), Double.parseDouble(kv[1]), 0.02);
             }
         }
         p.invalidate();
@@ -98,30 +102,30 @@ public final class Main {
         // ---------------- Étape 1 : affichage console
         Vehicle v = p.buildVehicle();
         out.println("═══════════════════════════════════════════════════════════════════");
-        out.println(" RocketSim 6-DOF — simulateur TVC / gouvernes actives");
+        out.println(" " + tr("cli.banner"));
         out.println("═══════════════════════════════════════════════════════════════════");
         out.print(rocket.describe());
         out.println();
-        out.println("Moteur : " + motor);
+        out.println(tr("cli.motor", motor));
         if (motor.isApproximate())
-            out.println("  ⚠ Courbe embarquée approximative : importez le .eng officiel (thrustcurve.org) pour un vol réel.");
+            out.println("  ⚠ " + tr("cli.approxMotor"));
         out.println();
         MassProperties m0 = v.getMassModel().at(0), m1 = v.getMassModel().at(motor.getBurnTime());
         double cp = v.getAeroModel().coefficients(0, 0.1).xcpAlpha0();
         double dref = v.getAeroModel().getRefDiameter();
-        out.printf("Masse     : %.1f g au décollage, %.1f g après combustion%n", m0.mass() * 1000, m1.mass() * 1000);
-        out.printf("CG        : %.1f mm → %.1f mm depuis la pointe%n", m0.cgX() * 1000, m1.cgX() * 1000);
-        out.printf("CP (M0.1) : %.1f mm depuis la pointe%n", cp * 1000);
-        out.printf("Marge statique : %.2f → %.2f calibres%s%n", (cp - m0.cgX()) / dref, (cp - m1.cgX()) / dref,
-                cp < m0.cgX() ? "  (INSTABLE : CP devant le CG)" : "");
-        out.printf("Inerties  : Ixx = %.3e, Iyy = Izz = %.3e kg.m² (décollage)%n", m0.ixx(), m0.iyy());
-        out.printf("TVC       : pivot à %.1f mm, bras de levier %.1f mm, ±%.1f°, %.0f°/s, latence %.0f ms%n",
+        out.println(tr("cli.mass", m0.mass() * 1000, m1.mass() * 1000));
+        out.println(tr("cli.cg", m0.cgX() * 1000, m1.cgX() * 1000));
+        out.println(tr("cli.cp", cp * 1000));
+        out.println(tr("cli.margin", (cp - m0.cgX()) / dref, (cp - m1.cgX()) / dref,
+                cp < m0.cgX() ? tr("cli.unstable") : ""));
+        out.println(tr("cli.inertia", m0.ixx(), m0.iyy()));
+        out.println(tr("cli.tvc",
                 v.pivotX() * 1000, v.tvcLever(0) * 1000, p.getTvc().maxDeflectionDeg, p.getTvc().slewRateDegS,
-                p.getTvc().latencyS * 1000);
-        out.println("Contributions aérodynamiques (Barrowman) :");
+                p.getTvc().latencyS * 1000));
+        out.println(tr("cli.aero"));
         out.print(v.getAeroModel().describe(0.1));
         out.println();
-        out.println("Courbe de poussée :");
+        out.println(tr("cli.thrustCurve"));
         double[] t = motor.getTimePoints();
         for (int i = 0; i < t.length; i += Math.max(1, t.length / 12))
             out.printf("  t = %6.2f s   F = %6.2f N   m_prop = %6.1f g%n", t[i], motor.thrust(t[i]),
@@ -129,38 +133,38 @@ public final class Main {
         out.println();
 
         // ---------------- Module 4 : auto-tuner
-        AutoTuner.Result tr = p.tune();
-        out.println("Synthèse des gains (" + p.getTunerConfig().method + ", mode " + p.getMode() + ") :");
-        out.println("   t(s)   V(m/s)   q(Pa)    F(N)     a(1/s²)  b(1/s²)    Kp      Ki      Kd     PM(°)  note");
-        for (GainPoint g : tr.schedule().getPoints()) {
-            boolean nearBurnout = Math.abs(g.t() - tr.burnoutTime()) < 0.25;
+        AutoTuner.Result tuning = p.tune();
+        out.println(tr("cli.gains", p.getTunerConfig().method, p.getMode()));
+        out.println(tr("cli.gainsHeader"));
+        for (GainPoint g : tuning.schedule().getPoints()) {
+            boolean nearBurnout = Math.abs(g.t() - tuning.burnoutTime()) < 0.25;
             if (Math.round(g.t() * 10) % 5 != 0 && !nearBurnout) continue;
             out.printf("  %5.2f  %7.1f  %7.0f  %6.2f  %8.3f  %8.2f  %6.3f  %6.3f  %6.3f  %6.1f  %s%n",
                     g.t(), g.velocity(), g.dynPressure(), g.thrust(), g.a(), g.b(), g.kp(), g.ki(), g.kd(),
                     g.phaseMarginDeg(), g.note());
         }
-        out.printf("Apogée nominale (vertical, 1-DDL) : %.1f m à t = %.2f s%n", tr.nominalApogee(), tr.nominalApogeeTime());
-        double t0c = tr.schedule().firstControllableTime();
-        if (Double.isNaN(t0c)) out.println("Fenêtre de contrôle garanti : aucune");
-        else out.printf("Fenêtre de contrôle garanti : %.2f s → %.2f s%n", t0c, tr.lastControllableTime());
+        out.println(tr("cli.nominalApogee", tuning.nominalApogee(), tuning.nominalApogeeTime()));
+        double t0c = tuning.schedule().firstControllableTime();
+        if (Double.isNaN(t0c)) out.println(tr("cli.windowNone"));
+        else out.println(tr("cli.window", t0c, tuning.lastControllableTime()));
         out.println();
 
         // ---------------- Module 5 : simulation 6-DDL
         SimulationResult r = p.simulate(null);
-        out.println("Événements :");
+        out.println(tr("cli.events"));
         for (FlightEvent e : r.events) out.println("  " + e);
         out.println();
         out.print(r.summary());
 
         // ---------------- exports
-        if (a.containsKey("export-h")) write(a.get("export-h"), GainExporter.toHeader(tr.schedule(), p.getVehicle()), out);
-        if (a.containsKey("export-json")) write(a.get("export-json"), GainExporter.toJson(tr.schedule(), p.getVehicle()), out);
+        if (a.containsKey("export-h")) write(a.get("export-h"), GainExporter.toHeader(tuning.schedule(), p.getVehicle()), out);
+        if (a.containsKey("export-json")) write(a.get("export-json"), GainExporter.toJson(tuning.schedule(), p.getVehicle()), out);
         if (a.containsKey("csv")) write(a.get("csv"), GainExporter.telemetryCsv(r), out);
     }
 
     private static void write(String path, String content, PrintStream out) throws IOException {
         Files.writeString(new File(path).toPath(), content, StandardCharsets.UTF_8);
-        out.println("→ écrit : " + path);
+        out.println(tr("cli.written", path));
     }
 
     private static double d(Map<String, String> a, String k, double def) {
@@ -181,19 +185,7 @@ public final class Main {
     }
 
     private static void usage(PrintStream out) {
-        out.println("""
-                Usage : java -jar rocket-core.jar [options]
-                  --rocket <fichier.ork|.rkt>   fusée (défaut : démo TVC sans ailerons)
-                  --motor <nom|fichier.eng|.rse> moteur (défaut : moteur du .ork ou F10)
-                  --list-motors                 liste la base embarquée
-                  --mode TVC|FINS|HYBRID|NONE   mode de contrôle
-                  --tvc-max <deg> --slew <deg/s> --latency <s> --pivot <m depuis la pointe>
-                  --fin-x <m> --fin-root <m> --fin-tip <m> --fin-span <m> --fin-max <deg>
-                  --wind <m/s> --turbulence <m/s> --rail <m> --rail-angle <deg> --rate <Hz>
-                  --tuner LQR|POLE  --by-velocity  --stop-apogee  --roll-asym <Cl0>  --tipoff <deg/s>
-                  --mass <kg>@<x m>[,<kg>@<x m>]  masses additionnelles (lest, avionique...)
-                  --export-h gains.h  --export-json gains.json  --csv telemetrie.csv
-                """);
+        out.println(tr("cli.usage"));
     }
 
     @SuppressWarnings("unused")

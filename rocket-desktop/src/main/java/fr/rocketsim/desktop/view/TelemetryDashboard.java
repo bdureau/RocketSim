@@ -1,5 +1,7 @@
 package fr.rocketsim.desktop.view;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 import fr.rocketsim.core.sim.FlightEvent;
 import fr.rocketsim.core.sim.SimulationResult;
 import fr.rocketsim.core.sim.TelemetryFrame;
@@ -29,14 +31,14 @@ public final class TelemetryDashboard extends GridPane {
     private double tMax = 10;
 
     public TelemetryDashboard() {
-        altitude = new ChartBox("Altitude z(t)", "m");
-        speed = new ChartBox("Vitesse verticale v_z(t)", "m/s");
-        mach = new ChartBox("Mach et pression dynamique (kPa)", "");
-        angles = new ChartBox("Tangage / lacet vs consigne (0°)", "°");
-        roll = new ChartBox("Roulis : angle (±180°) et vitesse", "° | °/s");
-        tvc = new ChartBox("Commande actionneurs δ_tvc(t) / gouvernes", "°");
-        margin = new ChartBox("Marge statique dynamique", "calibres");
-        alpha = new ChartBox("Incidence α et inclinaison", "°");
+        altitude = new ChartBox(tr("ui.tel.altitude"), "m");
+        speed = new ChartBox(tr("ui.tel.vz"), "m/s");
+        mach = new ChartBox(tr("ui.tel.mach"), "");
+        angles = new ChartBox(tr("ui.tel.angles"), "°");
+        roll = new ChartBox(tr("ui.tel.roll"), "° | °/s");
+        tvc = new ChartBox(tr("ui.tel.actuators"), "°");
+        margin = new ChartBox(tr("ui.tel.margin"), tr("ui.tel.calibres"));
+        alpha = new ChartBox(tr("ui.tel.alpha"), "°");
         charts.addAll(List.of(altitude, speed, mach, angles, roll, tvc, margin, alpha));
         for (int i = 0; i < charts.size(); i++) {
             add(charts.get(i), i % 2, i / 2);
@@ -54,23 +56,23 @@ public final class TelemetryDashboard extends GridPane {
         int step = Math.max(1, frames.size() / 900);
         altitude.add("z", frames, step, TelemetryFrame::altitude);
         speed.add("v_z", frames, step, TelemetryFrame::verticalSpeed);
-        speed.add("|V| air", frames, step, TelemetryFrame::airspeed);
+        speed.add(tr("ui.tel.s.airspeed"), frames, step, TelemetryFrame::airspeed);
         mach.add("Mach", frames, step, TelemetryFrame::mach);
         mach.add("q (kPa)", frames, step, f -> f.dynamicPressure() / 1000);
-        angles.add("Tangage (E)", frames, step, TelemetryFrame::pitchDeg);
-        angles.add("Lacet (N)", frames, step, TelemetryFrame::yawDeg);
-        angles.add("Consigne", frames, step, f -> 0);
-        roll.add("Roulis φ", frames, step, f -> wrap(f.rollDeg()));
+        angles.add(tr("ui.tel.s.pitch"), frames, step, TelemetryFrame::pitchDeg);
+        angles.add(tr("ui.tel.s.yaw"), frames, step, TelemetryFrame::yawDeg);
+        angles.add(tr("ui.tel.s.setpoint"), frames, step, f -> 0);
+        roll.add(tr("ui.tel.s.roll"), frames, step, f -> wrap(f.rollDeg()));
         roll.add("p (°/s)", frames, step, f -> Math.toDegrees(f.angularRate().x));
         alpha.add("α", frames, step, TelemetryFrame::alphaDeg);
-        alpha.add("Inclinaison", frames, step, TelemetryFrame::tiltDeg);
-        tvc.add("δ tangage cmd", frames, step, TelemetryFrame::tvcCmdPitchDeg);
-        tvc.add("δ tangage réel", frames, step, TelemetryFrame::tvcPitchDeg);
-        tvc.add("δ lacet réel", frames, step, TelemetryFrame::tvcYawDeg);
-        tvc.add("Gouverne 1", frames, step, f -> f.finDeflectionDeg()[0]);
+        alpha.add(tr("ui.tel.s.tilt"), frames, step, TelemetryFrame::tiltDeg);
+        tvc.add(tr("ui.tel.s.cmdPitch"), frames, step, TelemetryFrame::tvcCmdPitchDeg);
+        tvc.add(tr("ui.tel.s.actPitch"), frames, step, TelemetryFrame::tvcPitchDeg);
+        tvc.add(tr("ui.tel.s.actYaw"), frames, step, TelemetryFrame::tvcYawDeg);
+        tvc.add(tr("ui.tel.s.fin1"), frames, step, f -> f.finDeflectionDeg()[0]);
         tvc.add("+δmax", frames, step, f -> tvcMax);
         tvc.add("−δmax", frames, step, f -> -tvcMax);
-        margin.add("Marge statique", frames, step, f -> Math.max(-10, Math.min(10, f.staticMarginCal())));
+        margin.add(tr("ui.tel.s.margin"), frames, step, f -> Math.max(-10, Math.min(10, f.staticMarginCal())));
         for (ChartBox c : charts) {
             NumberAxis x = (NumberAxis) c.chart.getXAxis();
             x.setAutoRanging(false);

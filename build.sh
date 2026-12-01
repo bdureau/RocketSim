@@ -11,6 +11,7 @@ rm -rf "$OUT" && mkdir -p "$OUT/core" "$OUT/desktop" "$OUT/test"
 
 echo "== rocket-core"
 javac -encoding UTF-8 --release 17 -d "$OUT/core" $(find rocket-core/src/main/java -name '*.java')
+cp -r rocket-core/src/main/resources/. "$OUT/core/"
 (cd "$OUT/core" && jar --create --file ../rocket-core.jar --main-class fr.rocketsim.core.cli.Main .)
 echo "   -> $OUT/rocket-core.jar   (java -jar $OUT/rocket-core.jar --help)"
 

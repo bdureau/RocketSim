@@ -1,5 +1,7 @@
 package fr.rocketsim.core.rocket;
 
+import static fr.rocketsim.core.i18n.I18n.tr;
+
 /** Tube de corps cylindrique (peut aussi être un tube porte-moteur externe). */
 public final class BodyTube extends AxisymmetricComponent implements MotorMountable {
     private boolean motorMount;
@@ -33,5 +35,5 @@ public final class BodyTube extends AxisymmetricComponent implements MotorMounta
     public double getMountInnerRadius() { return getInnerRadius(); }
 
     @Override
-    public String getTypeName() { return "Tube"; }
+    public String getTypeName() { return tr("type.tube"); }
 }
